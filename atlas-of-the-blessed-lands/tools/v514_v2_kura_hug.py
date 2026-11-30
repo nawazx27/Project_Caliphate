@@ -1,4 +1,4 @@
-"""Version 514 preview (Nawaz, his red stroke over V2's Caucasus edge: from the border up, along just above the Kura, and back down: "Borders up
+"""Version 514 (Nawaz, his red stroke over V2's Caucasus edge: from the border up, along just above the Kura, and back down: "Borders up
 until river"). Only the border under the Kura's stretch outside V2 (Borjomi, Gori, Tbilisi; ~43.05-44.93 E) is raised, to a line that follows the
 river about 6 km above it: the river line buffered by 0.055 deg is swept straight down to V2's old border, on land. Everything else in V2 is
 unchanged. DIR env = project dir. Run v386_areas_ellipsoid.py after."""
@@ -27,6 +27,18 @@ add = unary_union([q for q in getattr(add, 'geoms', [add]) if q.geom_type == 'Po
 N = unary_union([V, add]).buffer(0)
 holes = [Polygon(h) for q in getattr(N, 'geoms', [N]) for h in q.interiors if A(Polygon(h)) < 500]
 if holes: N = unary_union([N] + holes)
+# Nawaz ("Fill and push", red stroke across the corner near Borjomi): the wedge between the old border and the raised stretch's west side is
+# filled straight across (convex hull of V2 in the corner box), on land
+CB = box(42.55, 41.2, 43.35, 41.95)
+hull = N.intersection(CB).convex_hull
+import numpy as np
+rng = np.random.default_rng(514)
+def rough(g):   # the straight hull edges made a little irregular, like a real border (about 1-2 km)
+    c = np.array(g.exterior.segmentize(0.01).coords); n = len(c)
+    k = np.convolve(rng.normal(0, 1, n + 8), np.ones(9) / 9, 'valid')[:n] * 0.03
+    k[0] = k[-1] = 0
+    return Polygon(np.c_[c[:, 0], c[:, 1] + k]).buffer(0)
+N = unary_union([N, rough(hull).intersection(CB).intersection(LAND)]).buffer(0)
 N = shapely.set_precision(N, 0.001)
 print('Kura outside after:', round(KURA.difference(N.buffer(0.005)).length * 90, 2), 'km')
 for n in ['Georgia', 'Russia', 'Azerbaijan']: print(' ', n, 'added', round(A(N.difference(V).intersection(G[n]))), 'km2')
