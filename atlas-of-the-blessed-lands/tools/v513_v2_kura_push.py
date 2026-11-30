@@ -18,8 +18,10 @@ F_ = os.path.join(P, 'src/caliph.json'); C = json.load(open(F_))
 polys = C['arb']['polys']; W = ZONE.buffer(0.5)
 near = [i for i, r in enumerate(polys) if box(*Polygon(r[0]).bounds).intersects(W)]
 V = unary_union([Polygon(polys[i][0], polys[i][1:]).buffer(0) for i in near])
-def w(x):   # Nawaz: "I meant the entire exact shape": the whole circled edge, Black Sea to the Caspian with the Derbent lobe, moved up as one piece
-    return np.ones_like(np.asarray(x, dtype=float))
+def w(x):   # Nawaz, third answer: "From here just push borders in between to take it in": the stretch between the Black Sea and the Derbent
+    # lobe moves up as one piece; the lobe stays where it is (the shift eases to 0 between 47.0 and 47.8 E, the dip before the lobe)
+    x = np.asarray(x, dtype=float); f = np.clip((47.8 - x) / 0.8, 0, 1)
+    return (1 - np.cos(np.pi * f)) / 2
 def moved(dy):
     piece = V.intersection(box(41.3, 40.0, 49.5, 43.0)).segmentize(0.01)
     sh = shapely.transform(piece, lambda c: np.c_[c[:, 0], c[:, 1] + dy * w(c[:, 0])])
