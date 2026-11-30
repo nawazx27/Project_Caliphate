@@ -2498,3 +2498,8 @@ Researched by region with web sources (mainly Wikipedia articles on each dynasty
 - Nawaz, with Britannica's Aras River map: "The dark river line is al rass", then "Push and tell does v2 have the entire al rass".
 - tools/v512_trace_aras.py now writes two lines to src/traced_rivers.json: 'rass' = the Akhurian (Arpacay; OSM, from Lake Arpi, 164 km) + the Aras from the Akhurian confluence to the Kura (691 km), drawn dark and 2.4 px (.river.rass in src/style.css), labelled "al-Rass · Aras"; 'aras_upper' = the Aras from its source in the Bingol mountains to the confluence (337 km), an ordinary river line. src/eng_b.js takes a cls per traced river.
 - Coverage (line inside the outline): V1 83% (about 140 km of the Akhurian and the Armenian bank outside), V2-V7 100%. The al-Rass marker at al-Aflaj (Version 510) is inside every version.
+
+## Version 512: all of Georgia in V2
+- Nawaz compared V2 now with V2 + all of Georgia (and the Kura-push preview, tools/v513_v2_kura_push.py: the circled Caucasus edge moved up 0.85 deg as one piece, +50,000 km2, NOT applied) and said "Push with all of gerogia". His markup had a stray red dot in the Indian Ocean, taken as accidental.
+- CTRY=Georgia run of tools/v483_v2_whole_country.py on V2 (arb): Georgia 100% (with Abkhazia and South Ossetia as the base map draws them), +59,776 km2; V2 15,362,715 -> 15,422,488 km2. V3-V7 already hold all of Georgia. The whole Kura is now inside V2.
+- Page text: V2 button titles, the versions paragraph, CX_LEAD.arb (all of Georgia, the Kura, the breakaway-regions note).
