@@ -1223,3 +1223,8 @@ html.fullmap #readbar,html.fullmap #totop{display:none}
    Natural ring, the Internal lines) was still drawn because its own display rule beat the browser's [hidden]; that made the key run
    past the bottom of the map and under the compass and scale bar. */
 .minilegend [data-lg][hidden], .minilegend [data-lgany][hidden]{display:none !important}
+
+/* Version 513: al-Rass (the Akhurian and the Aras to the Kura, as Britannica's map draws it) as a dark line, like the four rivers' weight */
+.river.rass{stroke:#1E5E78;stroke-width:2.4px;stroke-opacity:1}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .river.rass{stroke:#7FC4E2}}
+:root[data-theme="dark"] .river.rass{stroke:#7FC4E2}
