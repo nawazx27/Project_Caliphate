@@ -453,6 +453,10 @@ function render(){
   /* Where the shaded relief is drawn at 56-100% of its own size the browser's smooth shrinking (it builds shrunken copies each redraw) costs
      about as much as everything else on the map together; plain sampling there looks the same to the eye and costs a third as much */
   reliefImg.style('image-rendering', (k * RELIEF_W / RELIEF_PX >= 0.56 && k * RELIEF_W / RELIEF_PX < 1) ? 'pixelated' : null);
+  /* Version 515: the heartlands' sharp relief comes in as the old picture starts to be enlarged */
+  if(RELIEF3){ const up = k * RH_W / RH_PX, g = Math.max(0, Math.min(1, (up - 0.75) / 0.3)) * (up <= 3 ? 1 : Math.max(0.5, 1 - 0.3*Math.log2(up/3)));   /* from about its own size upwards; softer once each of its pixels covers three on screen */
+    if(g > 0 && !reliefHeartSet){ reliefHeartSet = true; reliefHeart.attr('href', RELIEF3); }
+    reliefHeart.style('display', g > 0 ? null : 'none').style('opacity', g < 1 ? `calc(var(--rhd-op) * ${g.toFixed(2)})` : null); }
   { const up = k * RELIEFW_W / RELIEFW_PX, f = k > 30 ? 0.25 : up <= 1.25 ? 1 : Math.max(0.45, 1 - 0.32*Math.log2(up/1.25));
     reliefWorld.style('opacity', f < 1 ? `calc(var(--relief-op) * ${f.toFixed(2)})` : null)
       .style('image-rendering', (up >= 0.56 && up < 1) ? 'pixelated' : null); }

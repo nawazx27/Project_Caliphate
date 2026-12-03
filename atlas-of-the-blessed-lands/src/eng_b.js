@@ -73,6 +73,13 @@ const reliefWorld = gRelief.append('image').attr('class','relief').attr('x', w0[
 { const setW = ()=>reliefWorld.attr('href', RELIEF2); if(window.requestIdleCallback) requestIdleCallback(setW, {timeout:2500}); else setTimeout(setW, 1200); }
 const RELIEF_W = r1[0]-r0[0], RELIEF_PX = 2680;   /* the relief picture is 2680 pixels wide and covers the old sheet */
 const reliefImg = gRelief.append('image').attr('class','relief').attr('href', RELIEF).attr('x', r0[0]).attr('y', r0[1]).attr('width', r1[0]-r0[0]).attr('height', r1[1]-r0[1]).attr('preserveAspectRatio','none');
+/* Version 515: a sharp relief of real elevation for the heartlands, 22-64 E, 8-44 N (relief_heart.webp, tools/v515_relief_detail.py). It holds only
+   the shade of the land (single ridges, wadis, scarps) in sepia with transparency, laid over the old picture with the normal blend (the
+   old picture's overlay blend can hardly darken pale parchment). It is drawn only when zoomed in, where the old picture is enlarged into
+   soft blobs, and decoded the first time it is needed, so opening the page costs nothing more */
+const RH0 = P([22, 44]), RH1 = P([64, 8]);
+const reliefHeart = gRelief.append('image').attr('class','relief-hd').attr('x', RH0[0]).attr('y', RH0[1]).attr('width', RH1[0]-RH0[0]).attr('height', RH1[1]-RH0[1]).attr('preserveAspectRatio','none').style('display','none');
+let reliefHeartSet = false; const RH_W = RH1[0]-RH0[0], RH_PX = 1680;
 world.append('g').attr('data-layer','desert').selectAll('path').data(deserts.features).join('path').attr('class','desert').attr('d', gpP);
 const gCountries = world.append('g').attr('data-layer','modern');
 gCountries.selectAll('path').data(countries.features).join('path').attr('class','country').attr('d', gpP)

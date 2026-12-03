@@ -9,7 +9,7 @@
   --j1:#2C7756; --j2:#28798A; --j3:#B25E2A; --j4:#8C6324; --j5:#7A4C7E;
   --upper:#1F7F86; --iraq:#6E8B2E; --misr:#7A4E2D; --najd:#9A7B4E; --bahr:#3B7EA1; --tiham:#2D9AA6; --rum:#5A6E91; --eschat:#8B3A3A; --hab:#7A5C2E;
   --st-haram:#B0271D; --st-muq:#674A98; --st-mub:#1C7C74; --st-fad:#90640E; --st-none:#656E6A; --st-on:#fff;
-  --chip:#E3E8E1; --accent:#2C7756; --relief-op:1; --shadow:0 -10px 30px rgba(20,30,28,.18); --card-shadow:0 1px 0 rgba(20,30,28,.03),0 8px 24px -14px rgba(20,30,28,.22);
+  --chip:#E3E8E1; --accent:#2C7756; --relief-op:1; --rhd-op:.85; --shadow:0 -10px 30px rgba(20,30,28,.18); --card-shadow:0 1px 0 rgba(20,30,28,.03),0 8px 24px -14px rgba(20,30,28,.22);
   --font-display:"Alegreya", Georgia, "Times New Roman", serif;
   --font-body:"Alegreya Sans", "Segoe UI", system-ui, sans-serif;
   --font-ar:"Amiri", "Noto Naskh Arabic", "Geeza Pro", "Traditional Arabic", serif;
@@ -23,7 +23,7 @@
   --j1:#5DC293; --j2:#5CC0D2; --j3:#E39A68; --j4:#D9A55E; --j5:#C792CB;
   --upper:#5CC3CB; --iraq:#A9C768; --misr:#D6A57A; --najd:#CBB78B; --bahr:#79B8DB; --tiham:#6CD0DA; --rum:#9DB3DB; --eschat:#E58B8B; --hab:#D2B27A;
   --st-haram:#F2695C; --st-muq:#AC92E4; --st-mub:#5CC9BF; --st-fad:#E4B04A; --st-none:#9AA6A0; --st-on:#0F1514;
-  --chip:#1F2926; --accent:#5DC293; --relief-op:.85; --shadow:0 -10px 30px rgba(0,0,0,.5); --card-shadow:0 1px 0 rgba(0,0,0,.2),0 8px 24px -14px rgba(0,0,0,.6); color-scheme:dark}}
+  --chip:#1F2926; --accent:#5DC293; --relief-op:.85; --rhd-op:.75; --shadow:0 -10px 30px rgba(0,0,0,.5); --card-shadow:0 1px 0 rgba(0,0,0,.2),0 8px 24px -14px rgba(0,0,0,.6); color-scheme:dark}}
 :root[data-theme="dark"]{--gold:#D2AE67; --xcal:#D4CB6A; --wline:#24505B;
   --bg:#0E1413; --surface:#151D1B; --surface2:#121917; --ink:#E3E8E4; --muted:#9CA9A3; --rule:#27322E; --rule2:#34413C;
   --sea:#0B1E24; --glow:#123039; --land:#212A28; --land-edge:#4B5853; --border:#A3AEA9; --river:#4A8DA6; --halo:#131A19;
@@ -32,7 +32,7 @@
   --j1:#5DC293; --j2:#5CC0D2; --j3:#E39A68; --j4:#D9A55E; --j5:#C792CB;
   --upper:#5CC3CB; --iraq:#A9C768; --misr:#D6A57A; --najd:#CBB78B; --bahr:#79B8DB; --tiham:#6CD0DA; --rum:#9DB3DB; --eschat:#E58B8B; --hab:#D2B27A;
   --st-haram:#F2695C; --st-muq:#AC92E4; --st-mub:#5CC9BF; --st-fad:#E4B04A; --st-none:#9AA6A0; --st-on:#0F1514;
-  --chip:#1F2926; --accent:#5DC293; --relief-op:.85; --shadow:0 -10px 30px rgba(0,0,0,.5); --card-shadow:0 1px 0 rgba(0,0,0,.2),0 8px 24px -14px rgba(0,0,0,.6); color-scheme:dark}
+  --chip:#1F2926; --accent:#5DC293; --relief-op:.85; --rhd-op:.75; --shadow:0 -10px 30px rgba(0,0,0,.5); --card-shadow:0 1px 0 rgba(0,0,0,.2),0 8px 24px -14px rgba(0,0,0,.6); color-scheme:dark}
 
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -97,6 +97,7 @@ h1 .ar{font-family:var(--font-ar);font-weight:400;font-size:.6em;color:var(--mut
 .wlm{fill:none;stroke:var(--sea);stroke-linejoin:round;pointer-events:none}
 .coastglow.g2{display:none}
 .relief{mix-blend-mode:overlay;opacity:var(--relief-op);pointer-events:none}
+.relief-hd{opacity:var(--rhd-op);pointer-events:none}   /* Version 515: the heartlands' sharp relief (sepia shade, normal blend) */
 .country{fill:none;pointer-events:all;cursor:pointer}   /* never painted (an invisible click area), so the browser does not draw 120,000 points of it on every redraw */
 .country:hover{fill:var(--ink);fill-opacity:.04}
 .lake{fill:var(--sea);stroke:var(--wline);stroke-width:.8;pointer-events:none}
