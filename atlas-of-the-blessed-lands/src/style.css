@@ -1227,5 +1227,7 @@ html.fullmap #readbar,html.fullmap #totop{display:none}
 
 /* Version 513: al-Rass (the Akhurian and the Aras to the Kura, as Britannica's map draws it) as a dark line, like the four rivers' weight */
 .river.rass{stroke:#1E5E78;stroke-width:2.4px;stroke-opacity:1}
+/* Version 516: the Aral Sea of 1960 (most of it dry today): pale water, dashed shore */
+.oldsea{fill:var(--sea);fill-opacity:.55;fill-rule:evenodd;stroke:var(--wline);stroke-width:.9;stroke-dasharray:4 3;stroke-opacity:.8;pointer-events:none}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .river.rass{stroke:#7FC4E2}}
 :root[data-theme="dark"] .river.rass{stroke:#7FC4E2}
