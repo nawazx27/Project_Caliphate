@@ -2531,3 +2531,11 @@ Asked (Nawaz, after the Wikipedia pages of the Amu Darya, the Syr Darya and the 
 - Classical sources checked in the Qaf library: al-Iṣṭakhrī and Ibn Ḥawqal (the lake of Khwārazm, about 100 farsakh round, salty, no visible outlet, the Jayḥūn and the river of al-Shāsh flow into it), al-Idrīsī (about 300 miles round; the Jayḥūn's mouth at Khalījān), Ibn Saʿīd (the Jayḥūn and the Sayḥūn both flow into it).
 - Coverage: Amu V3 61%, V4-V7 100%; Vakhsh, Syr, Kara Darya and the 1960 sea V4-V7 100%, V1-V3 0%. No outline changed. Page text: the key's relief sentence and the sources list.
 - Unverified: OSM's naming of the Kyzylsu ends at 73.33 E (about 28 km short of the Alay watershed); the 8 km at the Syr mouth crosses a lake (not drawn).
+
+## Version 517: V3 (the heartland) removed; SIX versions
+Asked (Nawaz, after asking whether V1 holds the core heartlands): "Delete v3". Done directly, as with Version 426 ("Remove v2").
+- me2 hidden (HIDDEN_OUTLINES in build.js, data kept in src/caliph.json; its note stubbed, its search entry and buttons removed, dropped from build.js's precomputed coarse copies and start.js's idle prebuild).
+- Renumbered by size: V1 shj (11.9M), V2 arb (15.4M), V3 me9 (30.4M, Atlantic to the Altai), V4 grm (the Grand Caliphate, 37.7M), V5 tib (Spain to China, 41.2M), V6 sup (the Super Caliphate, 46.1M). Button titles, the versions paragraph, the version notes, the search entries (with "vN version N" aliases fixed) and XNAME/XNUM renumbered. Links: #outline-v3 opens me9, #outline-v4 grm, #outline-v5 tib, #outline-v6 and #outline-v7 sup; the old me2 links (#outline-middle-east...) open me9.
+- The new V3's note and button no longer say "V3 with...": they name the Middle East lands it holds. It holds all of the old V3 except Bulgaria, Albania and North Macedonia (~166,000 km2) and ~700 km2 of India in Kashmir. The V3 official-lines rule was for me2; it does not apply to me9.
+- Known, not changed: the new V3 does not hold all of V1 or V2 (~269,000 km2 of V1 and ~1.33M km2 of V2 lie outside it, in the Central African Republic and DR Congo), as before.
+- No outline changed. The unapplied previews of the last session (no modern borders inside the outline; V1 + the Iranian plateau) were in a scratchpad that did not survive the move to a new container.

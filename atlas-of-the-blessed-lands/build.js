@@ -25,7 +25,7 @@ const pack = o => Array.isArray(o) ? (isRing(o) && at3(o) ? encRing(o) : o.map(p
 /* Version 268: the outlines no longer on the page (old V5 'sah', V6 'af', V7 'eu' of Version 267, and the older 'x', 'x3', 'me')
    keep their km2 and state rows for the texts, but their shapes are left out of the page (about 2 MB less to load on a phone);
    the full data stays in src/caliph.json */
-const HIDDEN_OUTLINES = ['sas', 'sah', 'af', 'eu', 'x', 'x3', 'me', 'me8', 'ca', 'rom', 'v2'];   /* Version 326: V6 (v2, the Super Caliphate) removed at the author's request; data kept */   /* Version 312: V6 (rom, the Mediterranean version) removed at the author's request; the Super Caliphate already holds it and becomes V6 */   /* Version 296: V2 (me8) and V4 (ca) removed at the author's request */   /* Version 283: CALIPH.sas is now the V5 of the Indian subcontinent (the old V5 shape stays in tools/data/v5_shape_v276.json) */
+const HIDDEN_OUTLINES = ['sas', 'sah', 'af', 'eu', 'x', 'x3', 'me', 'me8', 'ca', 'rom', 'v2', 'me2'];   /* Version 517: V3 (me2, the heartland) removed at the author's request; data kept; V4-V7 renumbered V3-V6 */   /* Version 326: V6 (v2, the Super Caliphate) removed at the author's request; data kept */   /* Version 312: V6 (rom, the Mediterranean version) removed at the author's request; the Super Caliphate already holds it and becomes V6 */   /* Version 296: V2 (me8) and V4 (ca) removed at the author's request */   /* Version 283: CALIPH.sas is now the V5 of the Indian subcontinent (the old V5 shape stays in tools/data/v5_shape_v276.json) */
 const caliphPage = Object.fromEntries(Object.entries(caliphD).map(([k, v]) => [k, HIDDEN_OUTLINES.includes(k) && v && v.polys ? Object.assign({}, v, {polys: []}) : v]));
 const caliphJ = JSON.stringify(pack(caliphPage)).replace(/</g, '\\u003c');
 const fourRiversJ = JSON.stringify(pack(JSON.parse(R('src/four_rivers.json')).rivers)).replace(/</g, '\\u003c');
@@ -53,7 +53,7 @@ const landLodJ = (() => {
   const cxD = caliphD[OPEN_KEY].polys.map(poly => poly.map(ringD).join('')).join(''), cxN = caliphD[OPEN_KEY].polys.flat().reduce((t, r) => t + r.length, 0);
   /* Version 508: the two coarse copies of EVERY version's outline come with the page, not only the opening one's, so the phone does not
      spend seconds after opening simplifying the other six outlines (long tasks that made the first taps slow) */
-  const cxs = ['shj', 'arb', 'me2', 'me9', 'grm', 'tib', 'sup'].filter(k => caliphD[k]).map(k => { const d = caliphD[k].polys.map(poly => poly.map(ringD).join('')).join('');
+  const cxs = ['shj', 'arb', 'me9', 'grm', 'tib', 'sup'].filter(k => caliphD[k]).map(k => { const d = caliphD[k].polys.map(poly => poly.map(ringD).join('')).join('');
     return {k, n:caliphD[k].polys.flat().reduce((t, r) => t + r.length, 0), lod:[simplifyD(d, 3), simplifyD(d, 0.8)].map(packD)}; });
   return JSON.stringify({n:landD.length, lod:[simplifyD(landD, 3), simplifyD(landD, 0.8)].map(packD), cx:{k:OPEN_KEY, n:cxN, lod:[simplifyD(cxD, 3), simplifyD(cxD, 0.8)].map(packD)}, cxs}).replace(/</g, '\\u003c');
 })();
