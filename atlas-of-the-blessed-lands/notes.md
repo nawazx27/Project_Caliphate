@@ -2554,3 +2554,10 @@ Asked (Nawaz, after asking whether V1 holds the core heartlands): "Delete v3". D
 - STANDING-RULE EXCEPTION: Lake Albert (with its DR Congo shore land, the Version 210 rule) is NO LONGER in V1 (it would have been cut off from the rest of V1); V2-V6 keep it. V1's Nile now begins at Nimule on the South Sudan border; the Version 458-470 Nimule/Uganda fixes are gone from V1 with Uganda.
 - Left: hairline edges of ~50-200 km2 along the cut borders (the usual border slivers) and pockets of up to ~3,000 km2 where today's borders bend (Kenya, Chad, CAR, DR Congo), left alone under the political-borders rule.
 - Page: V1's note and the versions paragraph say V1 keeps to today's borders south of Egypt and holds nothing of Chad, the CAR, DR Congo, Uganda or Kenya.
+
+
+## Version 520: V1 (and V2) filled on the Gulf of Sidra coast south of Benghazi
+- Asked: a screenshot circling the corner where V1's line leaves the shore of the Gulf of Sidra, with "Fill and push in v1".
+- Found: V1 and V2 were both cut on the 20th meridian there, so a thin strip of Libyan coast (about 19.92-20.0 E, 31.45-32.06 N, ~311 km2, the shore south of Benghazi) sat outside both, between the line and the sea. V3-V6 already held it.
+- Done (tools/v520_v1_benghazi_coast.py): that land strip added to V1, and to V2 too so V1 stays inside V2 (the fill is clipped to V3, so V2 stays inside V3). V1 12,166,444 -> 12,166,775 km2; V2 15,422,488 -> 15,422,819 km2 (ellipsoid, +331 each). The page's rounded figures (12.2M, 15.4M) are unchanged.
+- Left: the larger piece of Libya south of the strip (west of 20 E, around 30-30.8 N) is inland desert on the other side of the line, not between the line and the sea, so it was left alone.
