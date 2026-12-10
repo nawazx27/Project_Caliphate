@@ -2547,3 +2547,10 @@ Asked (Nawaz, after asking whether V1 holds the core heartlands): "Delete v3". D
 - Page: V1's note and the versions paragraph name the Horn (western Somaliland no longer listed as a by-product of the enlargement); search words added; V1's opening frame (SHJ_B) taken south to -2.5 so all of Somalia shows.
 - Not applied (previews only): V1 cut to modern borders in Africa (tools in the scratchpad, v518_v1_africa_borders.py, UGANDA whole/out), Libya whole / Libya out, the V4 and V5 Kazakhstan enlargements (scaled from the Altai corner, x1.584, ~1.95M km2), the V3 al-Muqaddasi lands.
 - Small pockets along today's borders in Kenya/Chad/CAR (up to ~3,000 km2 each) left alone under the political-borders rule.
+
+## Version 519: V1 on today's country borders in Africa, without Uganda
+- Asked: "keep all the modern borders of the countries in Africa and keep the Horn of Africa intact. Leave Egypt and its extension into Libya as the current V1", then "Remove Uganda", then (on the no-Uganda preview) "push this one".
+- Done (UGANDA=out run of tools/v519_v1_africa_borders.py, on the Version 518 V1): the parts of V1 in Chad (116,366 km2), the Central African Republic (168,128), DR Congo (118,974), Kenya (62,045) and Uganda (83,185) taken out; Egypt, eastern Libya (the same part as before), Sudan, South Sudan and the Horn (Djibouti, Eritrea, Ethiopia, Somalia, Somaliland) whole and untouched. V1 12.71M -> 12.17M km2 (ellipsoid); still wholly inside V2.
+- STANDING-RULE EXCEPTION: Lake Albert (with its DR Congo shore land, the Version 210 rule) is NO LONGER in V1 (it would have been cut off from the rest of V1); V2-V6 keep it. V1's Nile now begins at Nimule on the South Sudan border; the Version 458-470 Nimule/Uganda fixes are gone from V1 with Uganda.
+- Left: hairline edges of ~50-200 km2 along the cut borders (the usual border slivers) and pockets of up to ~3,000 km2 where today's borders bend (Kenya, Chad, CAR, DR Congo), left alone under the political-borders rule.
+- Page: V1's note and the versions paragraph say V1 keeps to today's borders south of Egypt and holds nothing of Chad, the CAR, DR Congo, Uganda or Kenya.
