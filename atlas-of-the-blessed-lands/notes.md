@@ -2561,3 +2561,13 @@ Asked (Nawaz, after asking whether V1 holds the core heartlands): "Delete v3". D
 - Found: V1 and V2 were both cut on the 20th meridian there, so a thin strip of Libyan coast (about 19.92-20.0 E, 31.45-32.06 N, ~311 km2, the shore south of Benghazi) sat outside both, between the line and the sea. V3-V6 already held it.
 - Done (tools/v520_v1_benghazi_coast.py): that land strip added to V1, and to V2 too so V1 stays inside V2 (the fill is clipped to V3, so V2 stays inside V3). V1 12,166,444 -> 12,166,775 km2; V2 15,422,488 -> 15,422,819 km2 (ellipsoid, +331 each). The page's rounded figures (12.2M, 15.4M) are unchanged.
 - Left: the larger piece of Libya south of the strip (west of 20 E, around 30-30.8 N) is inland desert on the other side of the line, not between the line and the sea, so it was left alone.
+
+## Version 521: V2 (the whole-Nile version) removed; FIVE versions
+
+At Nawaz's request ("Remove v2"), the old V2 (data key `arb`) is hidden, the same way Version 517 hid me2: `arb` was added to HIDDEN_OUTLINES in build.js and dropped from the cxs list in build.js and the keys list in src/start.js. The data stays in src/caliph.json. tools/v521_remove_v2.py made the text edits.
+
+The versions are now: V1 shj (about 12.2M km²), V2 me9 (30.4M), V3 grm (the Grand Caliphate, 37.7M), V4 tib (41.2M), V5 sup (the Super Caliphate, 46.1M). The page text, the CX_LEAD paragraphs, the search entries ("vN version N"), the button labels and XNAME/XNUM were renumbered. Links: #outline-v2 opens me9, #outline-v3 grm, #outline-v4 tib, #outline-v5 sup, and #outline-v6 and later open sup.
+
+No outline was changed. V1 is still inside the new V2 except for about 12,700 km² of water slivers: the Gulf of Corinth (~2,200 + 1,100 + 600), Lake Bardawil and the north Sinai coast (~1,000 + 460), and the head of the Gulf at the Shatt al-Arab/Kuwait (~430). They were left as they are.
+
+Lake Albert: V1 still leaves it out (Version 519); V2-V5 keep it.
