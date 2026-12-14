@@ -2597,3 +2597,9 @@ He asked for a preview at 18.43° E, then said "Push". Applied with tools/v523_v
 - All 33,447 green dots on Libyan land are now inside V1. The 1,559 green dots that fall off the land are sea: the map's coarse coastline spills over the Gulf of Sidra, up to about 50 km out.
 - As Sidr (18.27° E) stays outside.
 - Page text now reads 18.43° E. No other outline changed.
+
+## Version 524: V1's Libyan edge moved west to 18.2° E so As Sidr is in
+- Asked: "Preview with the line at 18.3", then "Include that" (As Sidr, which I had said stays 3 km outside an 18.3 line), then "Push".
+- Done: tools/v524_v1_libya_1820.py (a copy of v523 with LON 18.2, run after v523) moves V1's straight north-south Libyan edge from 18.43° E to 18.2° E, Gulf of Sidra to the Chad border. All of Libya east of 18.2° E is in V1. V1 12,317,558 -> 12,338,858 km² (ellipsoid, +21,300). V2 already holds all of Libya (37 km² of coast-buffer fringe only).
+- As Sidr: Natural Earth point 18.267 E 30.670 N, ~6 km inside the new line. OpenStreetMap (Overpass, Geofabrik) and Wikipedia did not answer, so the town's and terminal's own outlines were NOT checked; the 6 km margin is Claude's choice. Nawaz's specification, beyond his Levant map (the map's green ends east of 18.43° E).
+- Page text: eng_e.js and body.html now say 18.2° E with the Sidra coast and As Sidr; body.html V1 size 12.2 -> 12.3 million km².
