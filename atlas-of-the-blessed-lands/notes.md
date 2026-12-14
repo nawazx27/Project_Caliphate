@@ -2571,3 +2571,18 @@ The versions are now: V1 shj (about 12.2M km²), V2 me9 (30.4M), V3 grm (the Gra
 No outline was changed. V1 is still inside the new V2 except for about 12,700 km² of water slivers: the Gulf of Corinth (~2,200 + 1,100 + 600), Lake Bardawil and the north Sinai coast (~1,000 + 460), and the head of the Gulf at the Shatt al-Arab/Kuwait (~430). They were left as they are.
 
 Lake Albert: V1 still leaves it out (Version 519); V2-V5 keep it.
+
+## Version 522: V1 takes eastern Libya to a straight north–south line at 18.48° E (the Levant map)
+
+Nawaz sent Wikipedia's map of the Levant ("Levant (orthographic projection).png"). Its light green is "the Levant in its broad, historical meaning (equivalent to the Eastern Mediterranean)", cited there to Gagarin 2009 and Oxford Dictionaries. He said "V1 is missing some levant in Libya". V1 stopped at 20° E (Version 428).
+
+The tracing:
+- The map's orthographic projection was fitted to its countries. The green's western edge in Libya was traced from it as a straight line, leaning from 18.48° E at the Gulf of Sidra to 19.08° E at the Chad border. Drawn back onto his map, the trace is within 1 pixel of the green's edge.
+- The green's bottom edge is Libya's border with Chad.
+- A first preview on Libya's eastern districts (Natural Earth: Ajdabiya, Al Kufrah and others; a 92–97% fit) was replaced by the exact trace at his request.
+- He then asked for a "straight angle like 90 degree". So the edge is a meridian, due north–south at 18.483° E, from the point where the trace meets the coast. This holds all of the traced green, plus a thin wedge west of it that widens towards the south (about 28,000 km²).
+
+Applied with tools/v522_v1_levant_libya.py: all of Libya east of 18.483° E is in V1. That adds about 145,900 km². V1 goes from 12,166,775 to 12,312,663 km² (ellipsoid).
+- V2 (me9) already holds all of Libya, so V1 is still inside V2 (34 km² of edge slivers).
+- As Sidr (18.27° E) stays outside. Ras Lanuf is inside.
+- No other outline changed. The page text was updated (V1's note and the versions paragraph: "eastern Libya east of 18.5° E").
