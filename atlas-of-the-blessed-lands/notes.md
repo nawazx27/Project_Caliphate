@@ -2609,3 +2609,8 @@ He asked for a preview at 18.43° E, then said "Push". Applied with tools/v523_v
 - Checked against the live V1 (18.2 E): all 33,447 Libyan green dots on land inside; the 444 Libyan green pixels outside V1 are all Gulf of Sidra sea (the picture's coast is drawn out from the real one); Egypt, Turkiye, Cyprus, Syria, Lebanon, Israel, Palestine, Jordan, Iraq 0 km2 outside.
 - Found: three small Greek islands the atlas draws as land (CALIPH.extraLand) were outside V1: Kastos (~4.9 km2, 20.91 E 38.57 N), islets of ~2.0 km2 (23.46 E 36.92 N) and ~1.0 km2 (23.88 E 36.84 N), plus a 0.01 km2 coastal sliver at 21.29 E 38.02 N; and a 0.7 km2 islet of Northern Cyprus (32.62 E 35.18 N).
 - Done: tools/v525_v1_levant_whole.py (run after v524) adds every part of Greece, Turkiye, Cyprus, Northern Cyprus, Egypt, Syria, Lebanon, Israel, Palestine, Jordan, Iraq (Natural Earth 10m) outside V1. All now 0 km2 outside. V1 12,338,858 -> 12,338,876 km2. No page text change.
+
+## Version 526: V1's Libyan edge back at 18.43° E, islets kept
+- Asked: "Revert back to previous version"; asked which, he chose "18.43° E, keep the islets". (Before that, the V1 + Libya-Chad disputed territory previews, whole and east of 18.2° E only, were NOT applied: "Let it be"; preview tool and trace in the scratchpad only.)
+- Done: tools/v526_v1_back_to_1843.py restores V1 (shj) to its Version 523 shape from git commit cabf992 and reruns tools/v525_v1_levant_whole.py, so Kastos, the two Aegean islets, the Patras sliver and the Northern Cyprus islet stay in. Version 524 (18.2° E, As Sidr) undone: As Sidr is outside V1 again; do not rerun tools/v524_v1_libya_1820.py unless he asks. V1 12,338,876 -> 12,317,576 km2.
+- Page text back to 18.43° E (Cyrenaica) in eng_e.js and body.html.
