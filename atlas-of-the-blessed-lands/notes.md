@@ -2586,3 +2586,14 @@ Applied with tools/v522_v1_levant_libya.py: all of Libya east of 18.483° E is i
 - V2 (me9) already holds all of Libya, so V1 is still inside V2 (34 km² of edge slivers).
 - As Sidr (18.27° E) stays outside. Ras Lanuf is inside.
 - No other outline changed. The page text was updated (V1's note and the versions paragraph: "eastern Libya east of 18.5° E").
+
+## Version 523: V1's Libyan edge moved ~5 km west to 18.43° E
+
+Nawaz asked "Are you sure that you have the entire Libya that is covered in this image?" A check of every traced green dot of his Levant map found 9 of the 33,447 dots on Libyan land just outside V1. They lie at 18.44–18.48° E, between 29.95 and 30.5° N: the soft edge of the green, within the fit error. A second measure, using the map's own Egypt border as a ruler, puts the green's edge at 18.7–19.1° E.
+
+He asked for a preview at 18.43° E, then said "Push". Applied with tools/v523_v1_libya_1843.py, run after v522:
+- V1's straight north–south edge is now 18.43° E, and all of Libya east of it is in V1. That adds about 4,900 km². (I first estimated 2,800 km²; that was wrong.)
+- V1 went from 12,312,663 to 12,317,558 km² (ellipsoid). It is still inside V2, which holds all of Libya.
+- All 33,447 green dots on Libyan land are now inside V1. The 1,559 green dots that fall off the land are sea: the map's coarse coastline spills over the Gulf of Sidra, up to about 50 km out.
+- As Sidr (18.27° E) stays outside.
+- Page text now reads 18.43° E. No other outline changed.
