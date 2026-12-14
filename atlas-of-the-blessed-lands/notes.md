@@ -2614,3 +2614,9 @@ He asked for a preview at 18.43° E, then said "Push". Applied with tools/v523_v
 - Asked: "Revert back to previous version"; asked which, he chose "18.43° E, keep the islets". (Before that, the V1 + Libya-Chad disputed territory previews, whole and east of 18.2° E only, were NOT applied: "Let it be"; preview tool and trace in the scratchpad only.)
 - Done: tools/v526_v1_back_to_1843.py restores V1 (shj) to its Version 523 shape from git commit cabf992 and reruns tools/v525_v1_levant_whole.py, so Kastos, the two Aegean islets, the Patras sliver and the Northern Cyprus islet stay in. Version 524 (18.2° E, As Sidr) undone: As Sidr is outside V1 again; do not rerun tools/v524_v1_libya_1820.py unless he asks. V1 12,338,876 -> 12,317,576 km2.
 - Page text back to 18.43° E (Cyrenaica) in eng_e.js and body.html.
+
+## Version 527: V1's Libyan edge on the furthest green dot (18.441° E)
+- Asked: "18.44° E" (previewed at 18.44, all green dots in, the westmost ~140 m inside), then "just move it to the furthest green dot and push".
+- Done: tools/v527_v1_libya_westmost_dot.py (run after v526) moves V1's straight north-south Libyan edge from 18.43° E to 18.441° E, the longitude of the westernmost green dot on Libyan land of his Wikipedia Levant map (18.4415 E, 30.449 N, by the Gulf of Sidra), rounded down to the outlines' 0.001° grid so that dot stays inside (~45 m). ~1,290 km2 of Libya west of the line taken out. V1 12,317,576 -> 12,316,284 km2.
+- Check: all 33,447 Libyan green dots on land inside; Egypt, Greece, Turkiye, Cyprus (both), Syria, Lebanon, Israel, Palestine, Jordan, Iraq 0 km2 outside. Caveat: the map is ~4.5 km a pixel and its fit puts this area a little west of its real place, so the shading's real edge is probably further east.
+- Page text: 18.44° E in eng_e.js and body.html.
