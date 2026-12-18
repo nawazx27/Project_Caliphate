@@ -23,6 +23,7 @@ function makeText(cls, lines, back){
   });
   return {t, subs};
 }
+const NUDGE_DEG = 1.5 * Math.abs(P([1, 0])[0] - P([0, 0])[0]);   /* map units for 1.5 degrees of longitude (times k: screen px) */
 function addLabel(layer, lines, ll, o){
   o = o||{};
   const {t, subs} = makeText(o.cls, lines, o.back);
@@ -32,7 +33,8 @@ function addLabel(layer, lines, ll, o){
   /* Version 176: a label may lie along a narrow sea (rot, degrees) and may have other spots to try (alts, [lon,lat]) when the first is crowded */
   if(o.rot){ item.rot = o.rot; t.attr('text-anchor','middle'); }
   if(o.alts) item.av = o.alts.map(P);
-  if(o.strict) item.strict = true;
+  if(o.farAt) item.farV = o.farAt.map(P);   /* Version 529: the spot used while zoomed out (k < 1), where a long name would reach the coasts (Baḥr al-Rūm, drawn from its west end, ran onto Syria); on a phone-width map Baḥr al-Rūm is left out where no spot keeps it off the lines (only the eastern tip of the sea shows there); several spots are tried in turn, and if none is clear the name is left out rather than put on the land */
+  if(o.strict) item.strict = o.strict;
   if(o.cls && /\bsea\b/.test(o.cls) && !/small/.test(o.cls)) item.sea = true;   /* shown only where it crosses no outline */
   lbls.push(item); return item;
 }
@@ -96,14 +98,14 @@ function buildOverlay(){
   emptyOverlay();
   /* Version 176: the Red Sea and the Gulf are named along their length (as on a printed atlas), so the name stays on the water
      instead of sliding onto Arabia or over the coast towns; the Red Sea has two more spots along its axis for close views */
-  const SEA_ROT = {'Baḥr al-Qulzum':{rot:57, at:[38.0,21.6], alts:[[36.3,24.4],[39.9,18.2],[34.6,27.0]]}, 'Baḥr al-Rūm':{alts:[[17.5,33.7],[24.6,33.5]]}, 'Baḥr Fāris':{rot:27, at:[51.1,27.45], alts:[[50.0,28.3],[52.6,26.8]]}};
-  SEA_LBL.forEach(s=>{ const r = SEA_ROT[s[0]] || {}; addLabel('base', [[s[0]], s[1]?[s[1],'sub']:null], r.at || [s[2],s[3]], {cls:'sea', pri:20, minK:s[4]||0, subK:Math.max(1.2,s[4]||0), rot:r.rot, alts:r.alts, noClean:!!SEA_ROT[s[0]] || s[0] === 'Atlantic Ocean'}); });   /* Version 178: the Arabic sea names (al-Rūm, al-Qulzum, Fāris) go in the clean map (Nawaz); Version 363: the Atlantic Ocean name too */
+  const SEA_ROT = {'Baḥr al-Qulzum':{rot:57, at:[38.0,21.6], alts:[[36.3,24.4],[39.9,18.2],[34.6,27.0]]}, 'Baḥr al-Rūm':{alts:[[17.5,33.7],[24.6,33.5]], farAt:[[18.8,33.6],[13.2,34.4],[12.2,34.7],[19.6,33.3],[24.2,33.4],[16.0,34.0],[3.5,38.2],[27.0,33.8]], strict:'narrow'}, 'Baḥr Fāris':{rot:27, at:[51.1,27.45], alts:[[50.0,28.3],[52.6,26.8]]}};
+  SEA_LBL.forEach(s=>{ const r = SEA_ROT[s[0]] || {}; addLabel('base', [[s[0]], s[1]?[s[1],'sub']:null], r.at || [s[2],s[3]], {cls:'sea', pri:20, minK:s[4]||0, subK:Math.max(1.2,s[4]||0), rot:r.rot, alts:r.alts, farAt:r.farAt, strict:r.strict, noClean:!!SEA_ROT[s[0]] || s[0] === 'Atlantic Ocean'}); });   /* Version 178: the Arabic sea names (al-Rūm, al-Qulzum, Fāris) go in the clean map (Nawaz); Version 363: the Atlantic Ocean name too */
   /* Version 431: the names of the four rivers of Muslim 2839 stand out (larger, bolder, deeper blue, shown sooner, placed first); the other river names stay as they were */
   const FOUR_LBL = {'al-Nīl · Nile':0.4, 'al-Furāt · Euphrates':0.5, 'Sayḥān · Seyhan':1.0, 'Jayḥān · Ceyhan':1.0, 'al-Nīl al-Azraq · Blue Nile':0.6, 'al-Nīl al-Abyaḍ · White Nile':0.6};
   RIVER_LBL.forEach(s=>{ const f = FOUR_LBL[s[0]]; addLabel('base', [[s[0]]], [s[1],s[2]], f !== undefined ? {cls:'sea small four', minK:f, pri:12, noClean:/Sayḥān|Jayḥān/.test(s[0])} : {cls:'sea small', minK:s[3]||1.2, pri:22}); });
   /* Version 432: all four rivers lettered at every zoom (Nawaz: "All four of the rivers must have exclusive lettering"); zoomed out, the Sayḥān and the Jayḥān,
      which run side by side, get their own spots: the Sayḥān above its upper course in Cappadocia, the Jayḥān below its lower course by the Gulf of İskenderun */
-  [['Sayḥān · Seyhan',35.0,38.75,[[34.2,38.9]]],['Jayḥān · Ceyhan',36.6,36.75,[[37.2,36.6]]]].forEach(s=>addLabel('base', [[s[0]]], [s[1],s[2]], {cls:'sea small four', minK:0, maxK:1.0, pri:12, alts:s[3], noClean:true}));   /* Version 433: the Sayḥān and Jayḥān names are hidden in the clean map, here and at their close spots (Nawaz: "Remove them in clean") */
+  [['Sayḥān · Seyhan',35.0,39.5,[[35.0,38.75],[34.2,38.9]]],['Jayḥān · Ceyhan',36.6,36.75,[[37.2,36.6],[37.6,36.3]]]].forEach(s=>addLabel('base', [[s[0]]], [s[1],s[2]], {cls:'sea small four', minK:0, maxK:1.0, pri:12, alts:s[3], noClean:true}));   /* Version 529: the Sayḥān first a little higher (39.5 N, still over central Türkiye), so the Jayḥān fits below it when zoomed far out */   /* Version 433: the Sayḥān and Jayḥān names are hidden in the clean map, here and at their close spots (Nawaz: "Remove them in clean") */
   /* mountain ranges lettered along their length in spaced capitals, as engraved on printed maps (screen degrees, clockwise) */
   const RANGE_ROT = {'Zagros':38, 'Alborz':-4, 'Caucasus · Jabal al-Qabq':17, 'Ṭūrus · Taurus':-4, 'Pontic Mountains':-3, 'Hindu Kush':-27, 'Himalaya':24, 'Karakoram':30, 'Kopet Dag':18, 'Sulaiman Range':78, 'Tian Shan':-8, 'Atlas Mountains':-20, 'al-Sarāt':57, 'Red Sea Hills':60, 'Jabal Lubnān':-62, 'Ṭuwayq':74};
   PHYS_LBL.forEach(s=>{ const rr = RANGE_ROT[s[0]]; addLabel('base', [[s[0]]], [s[1],s[2]], {cls: rr===undefined ? 'phys' : 'phys range', minK:s[3], pri:18, rot: rr, noClean: s[0].startsWith('Sahara')}); });   /* Version 242: the Sahara name hidden in the clean map (Nawaz) */
@@ -557,7 +559,7 @@ function render(){
   const order = lbls.filter(l=>(l.layer==='base' || layerOn[l.layer]) && k >= l.minK && !(l.maxK && k >= l.maxK) && (!l.ptRef || l.ptRef.vis) && (!quiet || QUIET_LBL.has(l.layer)) && !(clean && (CLEAN_LBL.has(l.layer) || l.point || l.noClean))).sort((a,b)=>a.pri-b.pri);
   const shown = new Set();
   for(const l of order){
-    const px = T.applyX(l.v[0]), py = T.applyY(l.v[1]) + l.dy;
+    const far_ = !!(l.farV && k < 1.0), lv_ = far_ ? l.farV[0] : l.v, px = T.applyX(lv_[0]), py = T.applyY(lv_[1]) + l.dy;
     if(l.free){   /* the country name: drawn behind the rest; labels placed after it keep clear of it */
       /* Version 121: it takes the first of a few nearby spots (over the Red Sea, central Arabia, the Nubian desert, Najd) that is clear
          of the discs and markers already placed, so it no longer runs through them */
@@ -583,10 +585,13 @@ function render(){
         if(withSub) cands.push({sd, x, bb:bbs.full, sub:true}); cands.push({sd, x, bb:bbs.main, sub:false}); });
     } else {
       /* area labels may slide a little to find clear ground; notes stay put; a label along a sea slides along its length */
-      const nudges = l.rot ? [0,-28,28,-56,56].map(t=>[t*Math.cos(l.rot*Math.PI/180), t*Math.sin(l.rot*Math.PI/180)])
-        : l.sea ? [[0,0],[0,-14],[0,14],[-24,0],[24,0]]   /* a sea name only shifts a little, so it stays on the water */
-        : l.nudge ? [[0,0],[0,-16],[0,16],[-34,0],[34,0],[0,-32],[0,32],[-34,-16],[34,-16],[-34,16],[34,16],[0,-50],[0,50]] : [[0,0]];
-      [[px, py]].concat((l.av || []).map(v=>[T.applyX(v[0]), T.applyY(v[1]) + l.dy])).forEach(([ax, ay])=>
+      const nudges = (l.rot ? [0,-14,14,-28,28,-56,56].map(t=>[t*Math.cos(l.rot*Math.PI/180), t*Math.sin(l.rot*Math.PI/180)])
+        : l.sea ? [[0,0],[0,-7],[0,7],[0,-14],[0,14],[-24,0],[24,0]]   /* a sea name only shifts a little, so it stays on the water */
+        : l.nudge ? [[0,0],[0,-8],[0,8],[0,-16],[0,16],[-34,0],[34,0],[0,-32],[0,32],[-34,-16],[34,-16],[-34,16],[34,16],[0,-50],[0,50]] : [[0,0]])
+          /* Version 529: a slide is also kept within about 1.5 degrees on the ground (at least 12 px), so zoomed out a river's or a sea's
+             name no longer lands hundreds of km away (Nawaz: "Names are all over the places on map"; the Sayḥān's over the Black Sea); small 7-8 px slides are tried first */
+          .filter(nd=>Math.hypot(nd[0], nd[1]) <= Math.max(12, NUDGE_DEG * k));
+      [[px, py]].concat((far_ ? l.farV.slice(1).concat(l.av || [], [l.v]) : (l.av || [])).map(v=>[T.applyX(v[0]), T.applyY(v[1]) + l.dy])).forEach(([ax, ay])=>
         nudges.forEach(nd=>{ const x = ax + l.dx + nd[0], ny = ay - py + nd[1];
           if(withSub) cands.push({x, ny, bb:l.bbC.full, sub:true}); cands.push({x, ny, bb:l.bbC.main, sub:false}); }));
     }
@@ -599,7 +604,7 @@ function render(){
       if(!cross){ pick = c; pick.boxes = boxes; pick.y = yy; break; }
       if(!near){ near = Object.assign({}, c, {boxes, y:yy}); }
     }
-    if(!pick && !l.strict) pick = near;
+    if(!pick && !far_ && !(l.strict && (l.strict !== 'narrow' || W < 600))) pick = near;   /* Version 529: 'narrow' = strict on phone-width maps only */
     if(!pick && l.pri <= 0){ pick = cands[0]; pick.y = py; pick.boxes = [{x:pick.x+pick.bb.x, y:py+pick.bb.y, w:pick.bb.w, h:pick.bb.h}]; }
     if(!pick) continue;
     pick.boxes.forEach(b=>placed.push(b)); shown.add(l);

@@ -2629,3 +2629,18 @@ He asked for a preview at 18.43° E, then said "Push". Applied with tools/v523_v
 - Relief: relief_heart.webp widened from 22-64 E, 8-44 N to 15-66 E, -5-45 N (tools/v528_relief_wider.py, 2040 x 2220 px, 418 KB); RH0/RH1/RH_PX in eng_b.js.
 - Speed (eng_b/c/d, build.js): the full land path is made only when first needed (GEO_SIG check, build.js writes sig in landlod); country click areas come from landlo; the view clipping of world paths starts at zoom 1.5 (was 20). On a 4x-slowed CPU: V5 SE Asia janky frames 26 -> 19%, V5 whole 12 -> 9%, V1 Levant 40 -> 32%; phone opening ~6.0 -> ~6.6 s; page 6.12 -> 7.03 MB.
 - Page text: body.html sources note (full detail, border accuracy, wider relief).
+
+## Version 529: map names back in their places when zoomed out
+
+Asked (Nawaz, phone screenshot of V1 zoomed out in full screen): "Names are all over the places on map". In it "Sayḥān · Seyhan" floated over the Black Sea, "Jayḥān · Ceyhan" sat too high (eastern Türkiye/Armenia), "Baḥr al-Rūm" ran over Syria and "Baḥr Fāris" over Iraq.
+
+Cause (Claude's reading of the code): a name that did not fit at its spot was slid by a fixed number of screen pixels (up to 50 px). Zoomed far out, 50 px is hundreds of km, so names landed on the wrong land or sea. This was already so before Version 528 (Version 527 looks the same at that zoom).
+
+Done (src/eng_c.js only; no outline, colour or text change):
+- A slide is now kept within about 1.5 degrees on the ground (at least 12 px); small 7-8 px slides are tried first.
+- Zoomed out, "Sayḥān · Seyhan" is placed first, at 39.5 N over central Türkiye, so "Jayḥān · Ceyhan" fits below it over the Ceyhan.
+- "Baḥr al-Rūm" (drawn from its west end) has its own open-sea spots for zoomed-out views (farAt in SEA_ROT, k < 1: south of Greece and west of Crete first). If none is clear of other names and lines, it is left out rather than put on the land; on a phone the Mediterranean is mostly off-screen at that zoom, so it shows when zoomed in. It is also left out on V5's widest desktop view, and shows from the next zoom step.
+- "Baḥr Fāris" keeps to the Gulf (its slides are capped like the others).
+
+Checked: phone full screen at five zooms (both river names over Türkiye, no sea name on land), desktop V1 and V5 overview and zoomed views; check.js errors [].
+
