@@ -89,7 +89,14 @@ const disputed = tc.feature(cur, cur.objects.disputed);
 let topo = ts.topology({countries, disputed, lakes, rivers, deserts}, 1e5);
 topo = tsimp.presimplify(topo, tsimp.sphericalTriangleArea);
 const T_CORE = +process.argv[2] || 2e-10, T_OUT = +process.argv[3] || 3e-9, T_MID = +process.argv[7] || 3e-9, T_FAR = +process.argv[9] || 3e-7;
-topo.arcs = topo.arcs.map(a=>{
+/* Version 528: env LAKES_OLD="core,out,mid,far" keeps the lakes' shores at those thresholds (the published Version 65 settings), while
+   coasts and borders take the thresholds given on the command line; lakes are drawn four times over (fill, clip, two rings), so
+   full-detail lakes would cost much more than they show */
+const LAKE_T = process.env.LAKES_OLD ? process.env.LAKES_OLD.split(',').map(Number) : null;
+const lakeArcs = new Set(); const FULLBOX = process.env.FULLBOX ? process.env.FULLBOX.split(',').map(Number) : null;
+if(LAKE_T){ const walk = a => Array.isArray(a) ? a.forEach(walk) : lakeArcs.add(a < 0 ? ~a : a);
+  topo.objects.lakes.geometries.forEach(g => walk(g.arcs || [])); }
+topo.arcs = topo.arcs.map((a, ai)=>{
   let sx = 0, sy = 0; a.forEach(p=>{ sx += p[0]; sy += p[1]; }); const cx = sx/a.length, cy = sy/a.length;
   const inCore = cx > CORE.w && cx < CORE.e && cy > CORE.s && cy < CORE.n;
   /* the Greater Middle East ring (Maghrib, Central Asia, Afghanistan and Pakistan) gets a middle tier of detail */
@@ -99,7 +106,11 @@ topo.arcs = topo.arcs.map(a=>{
     /* v35: the whole of Africa is inside the Natural borders outline, so its southern coasts get the middle tier too */
     || (cx > -20 && cx < 52 && cy > -36.5 && cy < -6);
   const far = cx < OLD.w || cx > OLD.e || cy < OLD.s || cy > OLD.n;   /* v65: the rest of the world */
-  const thr = inCore ? T_CORE : inMid ? T_MID : far ? T_FAR : T_OUT;
+  /* Version 528: env FULLBOX="w,s,e,n,t" gives every coast and border point in the box (the lands all versions reach) the full
+     Natural Earth 10m detail, and every point outside it the threshold t (the rest of the world, which no version reaches) */
+  if(FULLBOX && !(LAKE_T && lakeArcs.has(ai)))   /* each point by its own place (a long coast arc can run from the box far out of it) */
+    return a.filter((p, i)=>i === 0 || i === a.length-1 || p[2] >= (p[0] > FULLBOX[0] && p[0] < FULLBOX[2] && p[1] > FULLBOX[1] && p[1] < FULLBOX[3] ? 0 : FULLBOX[4])).map(p=>[p[0],p[1]]);
+  const thr = LAKE_T && lakeArcs.has(ai) ? (inCore ? LAKE_T[0] : inMid ? LAKE_T[2] : far ? LAKE_T[3] : LAKE_T[1]) : inCore ? T_CORE : inMid ? T_MID : far ? T_FAR : T_OUT;
   return a.filter(p=>p[2] >= thr).map(p=>[p[0],p[1]]);
 });
 topo = tc.quantize(topo, +process.argv[4] || 1.2e5);

@@ -55,7 +55,8 @@ const landLodJ = (() => {
      spend seconds after opening simplifying the other six outlines (long tasks that made the first taps slow) */
   const cxs = ['shj', 'me9', 'grm', 'tib', 'sup'].filter(k => caliphD[k]).map(k => { const d = caliphD[k].polys.map(poly => poly.map(ringD).join('')).join('');
     return {k, n:caliphD[k].polys.flat().reduce((t, r) => t + r.length, 0), lod:[simplifyD(d, 3), simplifyD(d, 0.8)].map(packD)}; });
-  return JSON.stringify({n:landD.length, lod:[simplifyD(landD, 3), simplifyD(landD, 0.8)].map(packD), cx:{k:OPEN_KEY, n:cxN, lod:[simplifyD(cxD, 3), simplifyD(cxD, 0.8)].map(packD)}, cxs}).replace(/</g, '\\u003c');
+  const sig = g.arcs.length + ':' + g.arcs.reduce((t, a) => t + a.length, 0);   /* Version 528: the page checks this (GEO_SIG in src/eng_b.js) instead of the length of the full land path, which it no longer makes at opening */
+  return JSON.stringify({n:landD.length, sig, lod:[simplifyD(landD, 3), simplifyD(landD, 0.8)].map(packD), cx:{k:OPEN_KEY, n:cxN, lod:[simplifyD(cxD, 3), simplifyD(cxD, 0.8)].map(packD)}, cxs}).replace(/</g, '\\u003c');
 })();
 const natJ = JSON.stringify(pack(Object.assign(JSON.parse(R('src/nat.json')), {pol: undefined}))).replace(/</g, '\\u003c');   /* Natural + political was removed in Version 60 */
 

@@ -216,6 +216,7 @@ INSETS.forEach(ins=>{
     s.selectAll('*').remove(); s.attr('viewBox', `0 0 ${w} ${h}`);
     const t = boundsT(ins.b, w, h, 0.95);
     const g = s.append('g').attr('transform', t);
+    if(!landPSet){ landPSet = true; document.getElementById('landP').setAttribute('d', landD()); }
     g.append('use').attr('href','#landP').attr('class','land');
     ins.shapes.forEach(sh=>g.append('path').attr('class', sh[0]).attr('d', sh[1]).style('pointer-events','none'));
     ins.points.forEach(p=>{

@@ -20,15 +20,16 @@ const geoP = (()=>{ const t = geo.transform, sx = t ? t.scale[0] : 1, sy = t ? t
     return arc.map(p=>{ if(t){ x += p[0]; y += p[1]; } else { x = p[0]; y = p[1]; } return proj([x*sx + tx, y*sy + ty]); }); })}; })();
 const gpP = d3.geoPath();   /* for shapes already projected */
 const countries = topojson.feature(geoP, geoP.objects.countries);
-const land = topojson.merge(geoP, geoP.objects.countries.geometries);
+/* Version 528: the full land outline (the merged countries and its path) is made the first time it is needed (zoomed in, or the detail maps), not at opening */
+const GEO_SIG = geo.arcs.length + ':' + geo.arcs.reduce((t, a) => t + a.length, 0);   /* lets the page check build.js made the coarse copies from this same base map */
+let LAND_D_ = null; const landD = () => LAND_D_ || (LAND_D_ = gpP(topojson.merge(geoP, geoP.objects.countries.geometries)));
 const arabLand = topojson.merge(geoP, geoP.objects.countries.geometries.filter(g=>ARAB_IDS.includes(String(g.id))));
 const borders = topojson.mesh(geoP, geoP.objects.countries, (a,b)=>a!==b);
 const lakes = topojson.feature(geoP, geoP.objects.lakes);
 const rivers = topojson.feature(geoP, geoP.objects.rivers);
 const deserts = topojson.feature(geoP, geoP.objects.deserts);
 const disputed = topojson.feature(geoP, geoP.objects.disputed);
-const LAND_D = gpP(land);
-document.getElementById('landP').setAttribute('d', LAND_D);
+let landPSet = false;   /* Version 528: the detail maps' full land outline (landP) is written the first time they are drawn (src/eng_d.js), not at opening */
 const landLo = topojson.merge(geoLo, geoLo.objects.countries.geometries);
 const bordersLo = topojson.mesh(geoLo, geoLo.objects.countries, (a,b)=>a!==b);
 
@@ -42,7 +43,7 @@ const sdefs = svg.append('defs');
    Version 101: they are added to the land outline itself, every level of detail, not as a second shape in the land clip: a clip made
    of two shapes put the browser on a slow path that took over 20 seconds to redraw some views */
 const EXTRA_LAND_D = CALIPH.extraLand ? CALIPH.extraLand.polys.map(poly=>poly.map(rg=>ringD(rg)).join('')).join('') : '';
-const landMP = sdefs.append('path').attr('id','landMP').attr('d', LAND_D + EXTRA_LAND_D);
+const landMP = sdefs.append('path').attr('id','landMP').attr('d', '');   /* Version 528: filled by the first redraw at the level of detail for its zoom (landLv starts at -1), so opening does not hand the browser the full outline first */
 sdefs.append('clipPath').attr('id','landclip').append('use').attr('href','#landMP');
 sdefs.append('path').attr('id','landLoP').attr('d', gp(landLo));
 sdefs.append('clipPath').attr('id','arabclip').append('path').attr('d', gpP(arabLand));
@@ -77,12 +78,15 @@ const reliefImg = gRelief.append('image').attr('class','relief').attr('href', RE
    the shade of the land (single ridges, wadis, scarps) in sepia with transparency, laid over the old picture with the normal blend (the
    old picture's overlay blend can hardly darken pale parchment). It is drawn only when zoomed in, where the old picture is enlarged into
    soft blobs, and decoded the first time it is needed, so opening the page costs nothing more */
-const RH0 = P([22, 44]), RH1 = P([64, 8]);
+const RH0 = P([15, 45]), RH1 = P([66, -5]);
 const reliefHeart = gRelief.append('image').attr('class','relief-hd').attr('x', RH0[0]).attr('y', RH0[1]).attr('width', RH1[0]-RH0[0]).attr('height', RH1[1]-RH0[1]).attr('preserveAspectRatio','none').style('display','none');
-let reliefHeartSet = false; const RH_W = RH1[0]-RH0[0], RH_PX = 1680;
+let reliefHeartSet = false; const RH_W = RH1[0]-RH0[0], RH_PX = 2040;
 world.append('g').attr('data-layer','desert').selectAll('path').data(deserts.features).join('path').attr('class','desert').attr('d', gpP);
 const gCountries = world.append('g').attr('data-layer','modern');
-gCountries.selectAll('path').data(countries.features).join('path').attr('class','country').attr('d', gpP)
+/* Version 528: the countries are never painted, only clicked (.country in style.css), so their click areas come from the simple copy
+   (landlo.json); the full-detail shapes would make every redraw walk the whole world's borders for nothing */
+const COUNTRY_LO = new Map(topojson.feature(geoLo, geoLo.objects.countries).features.map(f=>[f.id + '|' + f.properties.n, f]));
+gCountries.selectAll('path').data(countries.features).join('path').attr('class','country').attr('d', d=>{ const lo = COUNTRY_LO.get(d.id + '|' + d.properties.n); return (lo && lo.geometry && gp(lo)) || gpP(d); })
   .on('click', (e,d)=>{ e.stopPropagation(); showInfo('modern', d.properties.n); markSel(null); openSheet('infocard'); })
   .append('title').text(d=>d.properties.n);
 /* the great rivers heavier, the next rank a little heavier, as a printed map grades them */
@@ -210,7 +214,7 @@ function simplifyD(d, eps){
 }
 /* used below k 0.6, below k 1.5, and from there on; each coarse copy is made the first time it is needed, and the
    other one a moment after the page has settled, so opening the page does not wait for both */
-const LAND_EPS = [3, 0.8, 0.3], LAND_LODC = [null, null, null, LAND_D + EXTRA_LAND_D];   /* Version 386: the extra islands stay drawn at full detail (they used to drop out after the first zoom) */
+const LAND_EPS = [3, 0.8, 0.3], LAND_LODC = [null, null, null, null];   /* Version 386: the extra islands stay drawn at full detail (they used to drop out after the first zoom) */
 let PRE_CX = null, PRE_CXS = {};   /* Version 123: V2's coarse outline copies made by build.js */   /* Version 65: a coarsest copy for the whole-world view */
 /* Version 98: the two coarsest copies come ready-made with the page (build.js); they are used only if they were made from this same coastline */
 { const pre = JSON.parse(document.getElementById('landlod').textContent);
@@ -218,13 +222,13 @@ let PRE_CX = null, PRE_CXS = {};   /* Version 123: V2's coarse outline copies ma
     const num = () => { let r = 0, sh = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 0x1f) << sh; sh += 5; } while(b >= 0x20); return (r & 1) ? ~(r >> 1) : r >> 1; };
     while(i < s.length){ x += num(); y += num(); out += (out ? 'L' : 'M') + (x/100).toFixed(2) + ',' + (y/100).toFixed(2); }
     return out + (s[0] === 'Z' ? 'Z' : ''); }).join('');
-  if(pre.n === LAND_D.length){ LAND_LODC[0] = unpackD(pre.lod[0]); LAND_LODC[1] = unpackD(pre.lod[1]); }
+  if(pre.sig === GEO_SIG){ LAND_LODC[0] = unpackD(pre.lod[0]); LAND_LODC[1] = unpackD(pre.lod[1]); }
   if(pre.cx) PRE_CX = {k:pre.cx.k || 'sas', n:pre.cx.n, lod:pre.cx.lod.map(unpackD)};
   PRE_CXS = {}; (pre.cxs || []).forEach(c => { PRE_CXS[c.k] = {n:c.n, packed:c.lod, unpack:unpackD}; }); }   /* Version 508: every version's coarse copies, unpacked when first drawn */
 const cxLv = () => T.k < 0.25 ? 0 : T.k < 0.6 ? 1 : T.k < 1.5 ? 2 : 3;   /* the level of detail for the zoom (the coastline's steps) */
-const landLOD = lv => LAND_LODC[lv] || (LAND_LODC[lv] = simplifyD(lv === 2 ? LAND_D + EXTRA_LAND_D : LAND_D, LAND_EPS[lv]));
+const landLOD = lv => LAND_LODC[lv] || (LAND_LODC[lv] = lv === 3 ? landD() + EXTRA_LAND_D : simplifyD(lv === 2 ? landD() + EXTRA_LAND_D : landD(), LAND_EPS[lv]));
 const whenIdle = f => (window.requestIdleCallback ? requestIdleCallback(f, {timeout:4000}) : setTimeout(f, 1500));
-let landLv = 3, VIEW_SET = false;   /* VIEW_SET: the opening view is in place, so the right coarse coastline can be chosen */
+let landLv = -1, VIEW_SET = false;   /* VIEW_SET: the opening view is in place, so the right coarse coastline can be chosen */
 const CLIPS = [];   /* {els, lines(), full(), key()}: strokes swapped for their clipped stretch close in */
 CLIPS.push({els: BORD.els, key: ()=> T.k < 2.2 ? 'lo' : 'full', full: ()=> BORD[T.k < 2.2 ? 'lo' : 'full'],
   lines: ()=> BORD.pl || (BORD.pl = borders.coordinates.map(r=>Float64Array.from(r.flat())))});   /* already projected */

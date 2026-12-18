@@ -460,7 +460,7 @@ function render(){
   { const up = k * RELIEFW_W / RELIEFW_PX, f = k > 30 ? 0.25 : up <= 1.25 ? 1 : Math.max(0.45, 1 - 0.32*Math.log2(up/1.25));
     reliefWorld.style('opacity', f < 1 ? `calc(var(--relief-op) * ${f.toFixed(2)})` : null)
       .style('image-rendering', (up >= 0.56 && up < 1) ? 'pixelated' : null); }
-  if(VIEW_SET){ const lv = k < 0.25 ? 0 : k < 0.6 ? 1 : k < 1.5 ? 2 : 3; if(lv !== landLv){ landLv = lv; landMP.attr('d', landLOD(lv)); } }   /* coarser land outline while zoomed out */
+  { const lv = k < 0.25 ? 0 : k < 0.6 ? 1 : k < 1.5 ? 2 : 3; if((VIEW_SET || landLv < 0) && lv !== landLv){ landLv = lv; landMP.attr('d', landLOD(lv)); } }   /* coarser land outline while zoomed out */
   if(CX.clip){ const key = CX.lk2(); if(key !== CX.lk){ CX.lk = key; const dd = CX.lod(XK(), cxLv()); CX.clip.attr('d', dd); CX.wash.attr('d', dd); if(CX.dim) CX.dim.attr('d', CX.DIM_SHEET + dd); } }   /* the outline's clip and wash follow its level of detail */
   gWL.style('display', k < 6 && !LIGHT ? null : 'none');   /* the simplified coast would drift from the real one close in */
   BORD.els[0].style('display', LIGHT ? 'none' : null);   /* the border halo goes too in a light redraw */
@@ -476,7 +476,7 @@ function render(){
       const d = clipD(c.lines(), c.box[0], c.box[1], c.box[2], c.box[3]); c.els.forEach(el=>el.attr('d', d));
     }); }
   /* very close in, every other long path is cut to the area near the view too (see parseD in part B) */
-  { const deep = k >= 20;
+  { const deep = k >= 1.5;   /* Version 528: from the zoom where the full-detail coast is drawn (it was 20) */
     if(!DEEP.els){ DEEP.els = []; const skip = new Set(); CLIPS.forEach(c=>c.els.forEach(el=>skip.add(el.node())));
       const ok = el => { if(skip.has(el) || el.classList.contains('grat')) return false; for(let a = el.parentNode; a && a !== svgEl; a = a.parentNode){ if(a.getAttribute && a.getAttribute('transform') && a !== world.node()) return false; } return !el.getAttribute('transform'); };
       world.node().querySelectorAll('path').forEach(el=>{ if(ok(el)) DEEP.els.push(el); });
