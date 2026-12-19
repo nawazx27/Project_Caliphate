@@ -2658,3 +2658,16 @@ Checked the libraries against their current documentation with Context7 (d3-geo 
 
 Checked: check.js errors []; desktop V1, V1 Levant, V5 and phone views look the same as before; version buttons, drag and zoom work with no page errors. No map, outline or text change.
 
+## Version 531: the Balkans from Croatia to Bulgaria in V2
+
+Asked (Nawaz): "Add in v2 bosnia and herzegovina, Croatia, Albania, Montenegro, north Macedonia, Serbia, Bulgaria".
+
+Done (tools/v531_v2_balkans.py, which runs tools/v483_v2_whole_country.py with KEY=me9, then tools/v386_areas_ellipsoid.py):
+- Bosnia and Herzegovina, Croatia, Albania, Montenegro, North Macedonia, Serbia and Bulgaria added to V2 (me9), each whole with its islands (100% of each inside).
+- Kosovo added whole too: with the seven in, it would have been a pocket wholly surrounded by V2 land (no-gaps rule for pockets made by lands he adds). Listed in V2's country list as enclosed.
+- As with earlier whole-country additions, the line runs about 300 m outside the borders, so thin strips of Romania (~320 km2, along the Danube), Slovenia (~120 km2), Hungary (~115 km2) and Türkiye (4 km2, already in V2) lie inside the line. All of it is already inside V3, V4 and V5.
+- V2 30.35 -> 30.73 million km2 (+~377,000 km2). V1 and V3-V5 unchanged; V2 still lies inside V3 apart from the ~550 km2 Ili/Karakoram slivers found before (unchanged).
+- Slovenia, Hungary and Romania stay outside V2 (not pockets: each has open borders to lands outside).
+- Page text: V2's button tooltip, versions paragraph (about 30.7 million km2), V2 note and search entry name the Balkans.
+- Found while checking V2 on a phone: on V2's whole-world phone view (zoom k about 0.09) "Jayḥān · Ceyhan" was left out, because since Version 529 a name may not slide far and at that zoom the two names are taller than all of Türkiye (before Version 529 it was pushed up over Kazakhstan). Fixed in src/eng_c.js: when k < 0.16, one name "Sayḥān · Jayḥān" letters both rivers over Türkiye (Version 432 rule: the four rivers are lettered at every zoom); from k 0.16 the two separate names as before (V1 phone views, desktop overviews unchanged). Two lower spots by Aleppo were also added for the separate Jayḥān.
+
