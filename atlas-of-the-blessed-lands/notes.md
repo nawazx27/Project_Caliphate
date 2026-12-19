@@ -2644,3 +2644,17 @@ Done (src/eng_c.js only; no outline, colour or text change):
 
 Checked: phone full screen at five zooms (both river names over Türkiye, no sea name on land), desktop V1 and V5 overview and zoomed views; check.js errors [].
 
+## Version 530: libraries updated (checked with Context7)
+
+Asked (Nawaz): "Update using context7".
+
+Checked the libraries against their current documentation with Context7 (d3-geo geoPath/geoMercator, esbuild's --bundle --minify --format=iife --global-name): the parts the atlas uses are unchanged, so only the small (patch) updates were taken:
+- d3 7.9.0 -> 7.9.2 (with its parts: d3-geo 3.1.1 -> 3.1.2, d3-selection 3.0.0 -> 3.0.1, d3-zoom 3.0.0 -> 3.0.1, d3-transition 3.0.1 -> 3.0.2, d3-array 3.2.4 -> 3.2.5 and the rest one step up).
+- The page's own d3 bundle rebuilt from them (src/vendor/d3custom.min.js, command in src/vendor/d3_entry.js): 70 KB -> 80 KB (d3-geo 3.1.2 is larger); page 7.03 -> 7.04 MB.
+- Fonts: Alegreya, Alegreya Sans, Alegreya Sans SC, Amiri 5.3.0 -> 5.3.1, IBM Plex Mono 5.3.0 -> 5.3.2.
+- axe-core 4.14.0 -> 4.14.1 (used only for checking).
+- esbuild 0.28.2 and topojson 3.x were already the newest.
+- NOT updated: Playwright (1.63 -> 1.66 exists), because it must match the browser installed in the cloud machine; it is only used for screenshots and tests.
+
+Checked: check.js errors []; desktop V1, V1 Levant, V5 and phone views look the same as before; version buttons, drag and zoom work with no page errors. No map, outline or text change.
+
