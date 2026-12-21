@@ -104,13 +104,17 @@ world.append('g').selectAll('path').data(rivers.features.filter(d=>!FOUR_OLD.has
 const gLava = world.append('g').attr('data-layer','lava');
 LAVA.forEach(l=>gLava.append('path').attr('class','lavaf').attr('data-sel','lava').attr('d', ringD(l.p)).on('click', e=>{ e.stopPropagation(); select('lava'); }).append('title').text(l.n+' (approximate)'));
 const gFill = world.append('g').attr('clip-path','url(#landclip)');
-/* Version 516: the Aral Sea (Buḥayrat Khwārazm) as it was in 1960, a pale water sheet with a dashed shore under today's two small lakes
+/* Version 516: the Aral Sea (Buḥayrat Khwārazm) as it was in 1960, a pale water sheet with a dashed shore under today's two small lakes (Version 533: that entry is off the page; this now draws the Aral's seasonal eastern basin)
    (tools/v516_aral_1960.py: the shore rebuilt from elevation at 53 m) */
-TRACED_R.filter(r=>r.area).forEach(r=>world.append('path').attr('class','oldsea').attr('data-river', r.k).attr('d', r.parts.map(ringD).join('')).append('title').text(r.n));
-world.append('g').selectAll('path').data(lakes.features).join('path').attr('class','lake').attr('d', gpP);
+TRACED_R.filter(r=>r.area && !r.lake).forEach(r=>world.append('path').attr('class','oldsea').attr('data-river', r.k).attr('d', r.parts.map(ringD).join('')).append('title').text(r.n));
+/* Version 533: today's Aral Sea from OpenStreetMap (tools/v533_aral_current.py) in place of Natural Earth's two Aral lakes; the eastern basin,
+   water in some years only, is the pale dashed sheet above (the 1960 sea is no longer drawn) */
+const AR_REP = new Set(TRACED_R.filter(r=>r.lake).flatMap(r=>r.replaces || []));
+const lakeF = lakes.features.filter(f=>!AR_REP.has(f.properties.n)).concat(TRACED_R.filter(r=>r.lake).flatMap(r=>r.polys.map(pl=>({type:'Feature', properties:{n:r.n}, geometry:{type:'Polygon', coordinates:pl.map(rr=>rr.map(P))}}))));
+world.append('g').selectAll('path').data(lakeF).join('path').attr('class','lake').attr('fill-rule','evenodd').attr('d', gpP);
 /* lakes ringed inside their shores like the seas (an engraved water line just within the shore) */
 const lakeRings = world.append('g').attr('clip-path','url(#lakeclip)');
-{ const ld = lakes.features.map(f=>gpP(f)).join(''), lr = lakeRings;
+{ const ld = lakeF.map(f=>gpP(f)).join(''), lr = lakeRings;
   sdefs.append('clipPath').attr('id','lakeclip').append('path').attr('d', ld);
   lr.append('path').attr('class','lakering').attr('d', ld); lr.append('path').attr('class','lakeringm').attr('d', ld); }
 const gGrat = world.append('g').attr('data-layer','graticule').style('pointer-events','none');

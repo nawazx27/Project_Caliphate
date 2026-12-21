@@ -2678,3 +2678,19 @@ Asked (Nawaz): "Remove what was added".
 Done: V2 (me9) restored exactly to its Version 530 outline, size (~30.35 million km2) and country list (from git d11f612), so Bosnia and Herzegovina, Croatia, Albania, Montenegro, North Macedonia, Serbia, Bulgaria and Kosovo are no longer in V2 (they are still in V3, V4 and V5, as before). V2's page text (button tooltip, versions paragraph, note, search entry) restored too. Do not rerun tools/v531_v2_balkans.py unless he asks.
 Kept: the river-name fix found in Version 531 (one name "Sayḥān · Jayḥān" over Türkiye when zoomed out past k 0.16, so the Jayḥān is still lettered on V2's whole-world phone view, Version 432 rule). Told him; it can be undone if he meant that too.
 
+## Version 533: the Aral Sea as it is today
+
+Asked (Nawaz): "Update to current Aral Sea".
+
+Before: the page drew Natural Earth's two Aral lakes (North and South Aral, ~3,400 km2 each) under a pale sheet of the 1960 sea (Version 516, ~68,400 km2, rebuilt from elevation).
+
+Done (tools/v533_aral_current.py; shapes kept in tools/data/v533_aral_osm.geojson):
+- Today's Aral from OpenStreetMap, read through Overture Maps release 2026-12-16.0 (the Overpass servers dropped the connection): the North (Small) Aral (OSM relation 8728779, ~3,370 km2), the West Aral (relation 5901404, ~3,600 km2) and the salt lake Baral-Sy left in the old bed between them (relation 3334885, ~160 km2), drawn as lakes in place of Natural Earth's two (about 7,100 km2 of lasting water).
+- The eastern basin's remnant, which OpenStreetMap marks intermittent (way 164694940, ~1,800 km2; water in some years only), drawn as a pale sheet with a dashed shore (the old .oldsea style).
+- The 1960 sea taken off the page (its entry saved in tools/data/v533_aral1960_entry.json; tools/v516_aral_1960.py or that file puts it back).
+- The name "Buḥayrat Khwārazm · Aral Sea" moved onto today's water (59.75 E, 45.75 N).
+- Page text: the map-key paragraph and the base-map sources say the Aral is drawn as it is today, from OpenStreetMap.
+- Not changed: the outlines (they hold all this land either way); the Natural line overlay still follows the historic shore, as its own note says.
+
+Unverified: how much water the eastern basin holds varies year to year; OpenStreetMap's shore is from imagery of recent years, not a dated survey.
+
