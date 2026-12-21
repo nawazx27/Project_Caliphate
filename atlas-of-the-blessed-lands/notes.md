@@ -2671,3 +2671,10 @@ Done (tools/v531_v2_balkans.py, which runs tools/v483_v2_whole_country.py with K
 - Page text: V2's button tooltip, versions paragraph (about 30.7 million km2), V2 note and search entry name the Balkans.
 - Found while checking V2 on a phone: on V2's whole-world phone view (zoom k about 0.09) "Jayḥān · Ceyhan" was left out, because since Version 529 a name may not slide far and at that zoom the two names are taller than all of Türkiye (before Version 529 it was pushed up over Kazakhstan). Fixed in src/eng_c.js: when k < 0.16, one name "Sayḥān · Jayḥān" letters both rivers over Türkiye (Version 432 rule: the four rivers are lettered at every zoom); from k 0.16 the two separate names as before (V1 phone views, desktop overviews unchanged). Two lower spots by Aleppo were also added for the separate Jayḥān.
 
+## Version 532: Version 531's Balkans taken back out of V2
+
+Asked (Nawaz): "Remove what was added".
+
+Done: V2 (me9) restored exactly to its Version 530 outline, size (~30.35 million km2) and country list (from git d11f612), so Bosnia and Herzegovina, Croatia, Albania, Montenegro, North Macedonia, Serbia, Bulgaria and Kosovo are no longer in V2 (they are still in V3, V4 and V5, as before). V2's page text (button tooltip, versions paragraph, note, search entry) restored too. Do not rerun tools/v531_v2_balkans.py unless he asks.
+Kept: the river-name fix found in Version 531 (one name "Sayḥān · Jayḥān" over Türkiye when zoomed out past k 0.16, so the Jayḥān is still lettered on V2's whole-world phone view, Version 432 rule). Told him; it can be undone if he meant that too.
+
