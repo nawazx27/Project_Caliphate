@@ -33,8 +33,11 @@ function addLabel(layer, lines, ll, o){
   /* Version 176: a label may lie along a narrow sea (rot, degrees) and may have other spots to try (alts, [lon,lat]) when the first is crowded */
   if(o.rot){ item.rot = o.rot; t.attr('text-anchor','middle'); }
   if(o.alts) item.av = o.alts.map(P);
+  if(/\bfour\b/.test(o.cls || '')) item.four = true;
   if(o.farAt) item.farV = o.farAt.map(P);   /* Version 529: the spot used while zoomed out (k < 1), where a long name would reach the coasts (Baḥr al-Rūm, drawn from its west end, ran onto Syria); on a phone-width map Baḥr al-Rūm is left out where no spot keeps it off the lines (only the eastern tip of the sea shows there); several spots are tried in turn, and if none is clear the name is left out rather than put on the land */
+  if(o.farAt && o.farDx) item.farDx = o.farDx;
   if(o.strict) item.strict = o.strict;
+  if(o.sureFar) item.sureFar = true;   /* Version 534: with farAt, still shown when every far spot crosses a line (the Nile is lettered at every zoom, Version 432) */
   if(o.cls && /\bsea\b/.test(o.cls) && !/small/.test(o.cls)) item.sea = true;   /* shown only where it crosses no outline */
   lbls.push(item); return item;
 }
@@ -102,13 +105,17 @@ function buildOverlay(){
   SEA_LBL.forEach(s=>{ const r = SEA_ROT[s[0]] || {}; addLabel('base', [[s[0]], s[1]?[s[1],'sub']:null], r.at || [s[2],s[3]], {cls:'sea', pri:20, minK:s[4]||0, subK:Math.max(1.2,s[4]||0), rot:r.rot, alts:r.alts, farAt:r.farAt, strict:r.strict, noClean:!!SEA_ROT[s[0]] || s[0] === 'Atlantic Ocean'}); });   /* Version 178: the Arabic sea names (al-Rūm, al-Qulzum, Fāris) go in the clean map (Nawaz); Version 363: the Atlantic Ocean name too */
   /* Version 431: the names of the four rivers of Muslim 2839 stand out (larger, bolder, deeper blue, shown sooner, placed first); the other river names stay as they were */
   const FOUR_LBL = {'al-Nīl · Nile':0.4, 'al-Furāt · Euphrates':0.5, 'Sayḥān · Seyhan':1.0, 'Jayḥān · Ceyhan':1.0, 'al-Nīl al-Azraq · Blue Nile':0.6, 'al-Nīl al-Abyaḍ · White Nile':0.6};
-  RIVER_LBL.forEach(s=>{ const f = FOUR_LBL[s[0]]; addLabel('base', [[s[0]]], [s[1],s[2]], f !== undefined ? {cls:'sea small four', minK:f, pri:12, noClean:/Sayḥān|Jayḥān/.test(s[0])} : {cls:'sea small', minK:s[3]||1.2, pri:22}); });
+  /* Version 534: zoomed out, the Nile's name ran over Sinai and the Red Sea; it now looks first for a clear place on the land beside the river (the desert west of it in Sudan and Egypt, then the Nubian Desert) */
+  const NILE_FAR = [[30.0,19.7],[32.2,16.4],[31.9,22.6],[31.6,24.9],[31.4,14.2],[30.0,11.6]];   /* the name ends here, on the river's west bank (farDx: its own length) */
+  RIVER_LBL.forEach(s=>{ const f = FOUR_LBL[s[0]]; addLabel('base', [[s[0]]], [s[1],s[2]], f !== undefined ? {cls:'sea small four', minK:f, pri:12, noClean:/Sayḥān|Jayḥān/.test(s[0]), farAt: s[0] === 'al-Nīl · Nile' ? NILE_FAR : undefined, farDx:-106, sureFar:true} : {cls:'sea small', minK:s[3]||1.2, pri:22}); });
+  /* Version 534: other rivers' names laid along their own course, as on a printed map (src/new_names.js) */
+  RIVER_ALONG.forEach(s=>addLabel('base', [[s[0]]], [s[1],s[2]], {cls:'sea small along', minK:s[3], pri:23, rot:s[4] || 0.1, dx:s[5], dy:s[6]}));
   /* Version 432: all four rivers lettered at every zoom (Nawaz: "All four of the rivers must have exclusive lettering"); zoomed out, the Sayḥān and the Jayḥān,
      which run side by side, get their own spots: the Sayḥān above its upper course in Cappadocia, the Jayḥān below its lower course by the Gulf of İskenderun */
   [['Sayḥān · Seyhan',35.0,39.5,[[35.0,38.75],[34.2,38.9]],0.16,1.0],['Jayḥān · Ceyhan',36.6,36.75,[[37.2,36.6],[37.6,36.3],[37.0,35.6],[37.6,34.9]],0.16,1.0],['Sayḥān · Jayḥān',28.5,39.3,[[28.5,38.6],[30.0,38.0]],0,0.16]].forEach(s=>addLabel('base', [[s[0]]], [s[1],s[2]], {cls:'sea small four', minK:s[4], maxK:s[5], pri:12, alts:s[3], noClean:true}));   /* Version 531: zoomed out so far that the two names are taller than Türkiye (k < 0.16, e.g. V2's whole-world view on a phone), one name 'Sayḥān · Jayḥān' letters both rivers over Türkiye (Version 432 rule; it starts in western Türkiye since a sea-style name is drawn from its west end), instead of one of them being left out or pushed away */   /* Version 529: the Sayḥān first a little higher (39.5 N, still over central Türkiye), so the Jayḥān fits below it when zoomed far out */   /* Version 531: two lower spots for the Jayḥān (35.6 and 34.9 N, by Aleppo), used only when the map is zoomed out so far that the names are taller than Türkiye (V2 on a phone), so it is lettered there too (Version 432 rule) */   /* Version 433: the Sayḥān and Jayḥān names are hidden in the clean map, here and at their close spots (Nawaz: "Remove them in clean") */
   /* mountain ranges lettered along their length in spaced capitals, as engraved on printed maps (screen degrees, clockwise) */
   const RANGE_ROT = {'Zagros':38, 'Alborz':-4, 'Caucasus · Jabal al-Qabq':17, 'Ṭūrus · Taurus':-4, 'Pontic Mountains':-3, 'Hindu Kush':-27, 'Himalaya':24, 'Karakoram':30, 'Kopet Dag':18, 'Sulaiman Range':78, 'Tian Shan':-8, 'Atlas Mountains':-20, 'al-Sarāt':57, 'Red Sea Hills':60, 'Jabal Lubnān':-62, 'Ṭuwayq':74};
-  PHYS_LBL.forEach(s=>{ const rr = RANGE_ROT[s[0]]; addLabel('base', [[s[0]]], [s[1],s[2]], {cls: rr===undefined ? 'phys' : 'phys range', minK:s[3], pri:18, rot: rr, noClean: s[0].startsWith('Sahara')}); });   /* Version 242: the Sahara name hidden in the clean map (Nawaz) */
+  PHYS_LBL.forEach(s=>{ const rr = s[4] !== undefined ? s[4] : RANGE_ROT[s[0]]; addLabel('base', [[s[0]]], [s[1],s[2]], {cls: rr===undefined ? 'phys' : 'phys range', minK:s[3], pri:18, rot: rr, noClean: s[0].startsWith('Sahara')}); });   /* Version 242: the Sahara name hidden in the clean map (Nawaz) */
   ISLAND_LBL.forEach(s=>addLabel('base', [[s[0]]], [s[1],s[2]], {cls:'phys isl', minK:s[3], pri:19}));
   HIST_LBL.forEach(s=>addLabel('histreg', [[s[0]], s[1]?[s[1],'arl','1.3em']:null], [s[2],s[3]], {cls:'hist', minK:s[4], subK:s[4]+0.5, pri:15, color:'--gold'}));
   PASSES.forEach(s=>addPoint('base', [s[1],s[2]], {sym:'pass', name:s[0], minK:s[3], anchor:s[4], cls:'small', pri:13, title:s[0]}));
@@ -439,29 +446,92 @@ function setArrow(A, mx, my, tx, ty, r0, r1){
 }
 /* a wide version (V2, V5, V6) seen whole is about the territory: the discs, cities and classical names wait until the reader zooms in */
 const QUIET_LBL = new Set(['base','caliph','caliphx','caliphv2','caliphv3','caliphnat','caliphnp','caliphnatx','caliphxe','caliphxc','natb','natbAny','natbMain','intl','intlAny']), QUIET_PTS = new Set(['haram','aqsa','caliphx','caliphxArwad','natb','natbAny']);
+const NAMED_LBL = new Set(['modern','cities','histreg']);
+/* the zoom at which the version on the map is seen whole in this frame */
+let WHOLE_K = {key:'', k:0};
+function wholeK(){ const key = XV + W + 'x' + H; if(WHOLE_K.key !== key){ const b = typeof wideBox === 'function' && WIDEV(XV) ? wideBox() : FOCUS[0].b; WHOLE_K = {key, v:XV, k:Math.max(WHOLE_K.v === XV ? WHOLE_K.k : 0 /* the frame may grow (full screen) while the view stays */, boundsT(b, W, H).k, XV === 'shj' ? boundsT(FOCUS[0].b, W, H, undefined, false, true).k : 0)}; }   /* V1 is also the view the page opens on, on a phone closer than the whole of it */ return WHOLE_K.k; }
 /* "Clean map": no numbered discs (with their leader lines and names), no dots, diamonds, stars or other point markers, no names of places, no qibla arrows, and none of the outline's own captions. Only the map, the outline and the names of regions, countries and seas stay. */
 const CLEAN_LBL = new Set(['caliph','caliphx','caliphv2','caliphv3','caliphnat','caliphnp','caliphnatx','caliphxe','caliphxc','natb','natbAny','natbMain','intl','intlAny']);
-function render(){
-  const k = T.k;
-  const clean = CLEAN && !!layerOn.caliphx;
-  const quiet = (XV === 'v2' || XV === 'v3' || XV === 'me2' || XV === 'ca' || XV === 'me9' || XV === 'sah' || XV === 'sas' || XV === 'grm' || XV === 'sup' || XV === 'tib' || XV === 'rom' || XV === 'shj' || XV === 'arb' || XV === 'af' || XV === 'eu' || XV === 'nat' || XV === 'natp') && !!layerOn.caliphx && k < 0.9;
-  const sc = `scale(${(1/k).toFixed(5)})`;
-  sandPat.attr('patternTransform', sc); lavaPat.attr('patternTransform', sc);
-  hSham.attr('patternTransform', `${sc} rotate(45)`); hHijaz.attr('patternTransform', `${sc} rotate(-45)`); hFil.attr('patternTransform', `${sc} rotate(30)`); hMisr.attr('patternTransform', `${sc} rotate(90)`); hDisp.attr('patternTransform', `${sc} rotate(-30)`);
+/* all the shaded relief for this zoom (also run by itself when new pictures arrive) */
+function drawRelief(k){
+  const tilesOn = drawTiles(k);
   /* Version 176: the relief picture is enlarged more and more as you zoom in, and its soft light-and-shade blobs grew loud (white "snow"
      over the Caucasus, the Zagros and the Pamirs); it now fades gently once each of its pixels covers more than about one and a half on screen */
-  { const up = k * RELIEF_W / RELIEF_PX, f = k > 30 ? 0.25 : up <= 1.25 ? 1 : Math.max(0.45, 1 - 0.32*Math.log2(up/1.25));
+  { const up = k * RELIEF_W / RELIEF_PX, f = tilesOn ? 0.3 : k > 30 ? 0.25 : up <= 1.25 ? 1 : Math.max(0.45, 1 - 0.32*Math.log2(up/1.25));   /* Version 534: only a soft ground tone under the sharp pictures */
     reliefImg.style('opacity', f < 1 ? `calc(var(--relief-op) * ${f.toFixed(2)})` : null); }
   /* Where the shaded relief is drawn at 56-100% of its own size the browser's smooth shrinking (it builds shrunken copies each redraw) costs
      about as much as everything else on the map together; plain sampling there looks the same to the eye and costs a third as much */
   reliefImg.style('image-rendering', (k * RELIEF_W / RELIEF_PX >= 0.56 && k * RELIEF_W / RELIEF_PX < 1) ? 'pixelated' : null);
   /* Version 515: the heartlands' sharp relief comes in as the old picture starts to be enlarged */
-  if(RELIEF3){ const up = k * RH_W / RH_PX, g = Math.max(0, Math.min(1, (up - 0.75) / 0.3)) * (up <= 3 ? 1 : Math.max(0.5, 1 - 0.3*Math.log2(up/3)));   /* from about its own size upwards; softer once each of its pixels covers three on screen */
+  if(RELIEF3){ const up = k * RH_W / RH_PX, g = tilesOn ? 0 : Math.max(0, Math.min(1, (up - 0.75) / 0.3)) * (up <= 3 ? 1 : Math.max(0.5, 1 - 0.3*Math.log2(up/3)));   /* from about its own size upwards; softer once each of its pixels covers three on screen */
     if(g > 0 && !reliefHeartSet){ reliefHeartSet = true; reliefHeart.attr('href', RELIEF3); }
     reliefHeart.style('display', g > 0 ? null : 'none').style('opacity', g < 1 ? `calc(var(--rhd-op) * ${g.toFixed(2)})` : null); }
   { const up = k * RELIEFW_W / RELIEFW_PX, f = k > 30 ? 0.25 : up <= 1.25 ? 1 : Math.max(0.45, 1 - 0.32*Math.log2(up/1.25));
     reliefWorld.style('opacity', f < 1 ? `calc(var(--relief-op) * ${f.toFixed(2)})` : null)
       .style('image-rendering', (up >= 0.56 && up < 1) ? 'pixelated' : null); }
+}
+/* Version 534: each river and lake from its simpler copy below k 1.5, the full one from there on; ranks below the zoom's are left out */
+function waterLOD(k){
+  const lv = k < 1.5 ? 0 : 1;
+  for(const w of WPATH){ const on = k >= w.minK; if(on !== w.on){ w.on = on; w.el.style('display', on ? null : 'none'); }
+    if(on && lv !== w.lv){ w.lv = lv; w.el.attr('d', w.d[lv] || (w.d[lv] = lv ? w.full() : w.lo())); } }
+}
+/* Version 534: the sharp relief pictures. The level is chosen so that a picture's points are about the size of the screen's; every picture of
+   that level in the view is asked for, and the coarse level under them as a floor. A picture is shown once it is fetched and decoded; where one is
+   still on its way its parent is shown, never both, and if a part of the view has nothing yet the page's own relief stays (returns false) */
+const TI = JSON.parse(document.getElementById('relieftiles').textContent), TILE = new Map(), TI_HAVE = {}, TI_REF = {};
+Object.keys(TI.have).forEach(l=>{ TI_HAVE[l] = new Set(TI.have[l].map(q=>q.join('_'))); }); Object.keys(TI.ref).forEach(l=>{ TI_REF[l] = new Set(TI.ref[l].map(q=>q.join('_'))); });
+const TI_A = P([0, 0]), TI_B = P([1, 0])[0] - TI_A[0], TI_MIN = [24, 50, 105, 210], TI_K = 0.36;   /* map units to a degree; screen points to a degree from which each level is used; the zoom from which the pictures are used at all */
+let tiFail = 0, tiOn = false, tiRaf = 0, tiWait = true;   /* tiWait: the first pictures wait until the map itself has been on screen for a moment (src/start.js) */
+function tileGet(l, x, y){
+  const key = l + '/' + x + '_' + y; let t = TILE.get(key);
+  if(!t){ t = {key, l, x, y, ok:false, used:0, href:'relief/' + (l < 0 ? 'm1' : l) + '/' + x + '_' + y + '.webp'}; TILE.set(key, t);
+    const im = new Image(); im.decoding = 'async'; im.src = t.href; t.im = im;
+    im.decode().then(()=>{ t.ok = true; tileSoon(); }, ()=>{ if(im.complete && im.naturalWidth){ t.ok = true; tileSoon(); } else { t.bad = true; tiFail++; tileSoon(); } }); }
+  t.used = performance.now(); return t;
+}
+function tileSoon(){ if(!tiRaf) tiRaf = setTimeout(()=>{ tiRaf = 0; if(!MOVING) drawRelief(T.k); }, 60); }   /* pictures that arrive together are drawn together; while the map moves they wait for its next redraw */
+function drawTiles(k){
+  const dpr = Math.min(3, window.devicePixelRatio || 1), ppd = TI_B * k * dpr; let L = -1; if(k >= 0.5) TI_MIN.forEach((v, l)=>{ if(ppd >= v) L = l; });
+  const off = ()=>{ if(tiOn){ tiOn = false; gTiles.style('display', 'none'); } return false; };
+  if(k < TI_K || tiWait || tiFail > 3 || !layerOn.relief) return off();
+  /* the view in degrees of longitude and Mercator degrees, with the drawn margin */
+  const X = v => (T.invertX(v) - TI_A[0]) / TI_B, Y = v => (TI_A[1] - T.invertY(v)) / TI_B, x0 = X(-OX), x1 = X(W+OX), y1 = Y(-OY), y0 = Y(H+OY);
+  const inV = (l, x, y)=>{ const s = TI.size / 2**l, a = TI.x0 + x*s, b = TI.y0 - y*s; return a < x1 && a + s > x0 && b > y0 && b - s < y1; };
+  const has = (l, x, y)=>TI_HAVE[l] && TI_HAVE[l].has(x + '_' + y), split = (l, x, y)=>l < L && (l + 1 < 2 || (TI_REF[l+1] && TI_REF[l+1].has(x + '_' + y)));
+  const kids = (l, x, y)=>[[2*x, 2*y], [2*x+1, 2*y], [2*x, 2*y+1], [2*x+1, 2*y+1]].filter(q=>inV(l+1, q[0], q[1]) && has(l+1, q[0], q[1]));
+  const show = []; let all = true;
+  /* what can be drawn for one square now: its children if they are all there, else itself */
+  const walk = (l, x, y)=>{ const n0 = show.length;
+    if(split(l, x, y)){ const ks = kids(l, x, y); let ok = true; ks.forEach(q=>{ if(!walk(l+1, q[0], q[1])) ok = false; }); if(ok) return true; show.length = n0; }
+    const t = split(l, x, y) && l > -1 ? TILE.get(l + '/' + x + '_' + y) : tileGet(l, x, y); if(t && t.ok){ show.push(t); return true; } return !!(t && t.bad); };
+  for(let x = 0; x < 4; x++) for(let y = 0; y < 2; y++) if(inV(-1, x, y) && has(-1, x, y) && !walk(-1, x, y)) all = false;
+  if(!all || !show.length) return tiOn && !all && show.length ? tilePlace(show, k, dpr) : off();
+  return tilePlace(show, k, dpr);
+}
+function tilePlace(show, k, dpr){
+  if(!tiOn){ tiOn = true; gTiles.style('display', null); }
+  gTiles.attr('transform', `scale(${1/k}) translate(${-T.x},${-T.y})`);
+  const r = v => Math.round(v * dpr) / dpr, keep = new Set(show);
+  show.forEach(t=>{ const s = TI.size / 2**t.l, px = lon => r(T.applyX(TI_A[0] + lon*TI_B)), py = m => r(T.applyY(TI_A[1] - m*TI_B));
+    const a = px(TI.x0 + t.x*s), b = px(TI.x0 + (t.x+1)*s), c = py(TI.y0 - t.y*s), d = py(TI.y0 - (t.y+1)*s);
+    if(!t.el) t.el = gTiles.append('image').attr('class', 'relief-hd').attr('preserveAspectRatio', 'none').attr('href', t.href);
+    t.el.attr('x', a).attr('y', c).attr('width', b - a).attr('height', d - c); });
+  TILE.forEach(t=>{ if(t.el && !keep.has(t)){ t.el.remove(); t.el = null; } });
+  /* pictures not used for a while are let go, so a long session does not fill the phone's memory */
+  if(TILE.size > 48) [...TILE.values()].filter(t=>!t.el).sort((a, b)=>a.used - b.used).slice(0, TILE.size - 40).forEach(t=>TILE.delete(t.key));
+  return true;
+}
+function render(){
+  const k = T.k;
+  const clean = CLEAN && !!layerOn.caliphx;
+  const quiet = (XV === 'v2' || XV === 'v3' || XV === 'me2' || XV === 'ca' || XV === 'me9' || XV === 'sah' || XV === 'sas' || XV === 'grm' || XV === 'sup' || XV === 'tib' || XV === 'rom' || XV === 'shj' || XV === 'arb' || XV === 'af' || XV === 'eu' || XV === 'nat' || XV === 'natp') && !!layerOn.caliphx && k < 0.9;
+  /* Version 534: only a version seen whole stays bare (up to a quarter closer than its own opening view); from there to 0.9 the names of countries, cities and old regions come in, where before a wide version (India or Southeast Asia in V5) had almost none; the discs still wait for 0.9 */
+  const named = quiet && k >= Math.min(0.9, wholeK() * 1.25);
+  const sc = `scale(${(1/k).toFixed(5)})`;
+  sandPat.attr('patternTransform', sc); lavaPat.attr('patternTransform', sc);
+  hSham.attr('patternTransform', `${sc} rotate(45)`); hHijaz.attr('patternTransform', `${sc} rotate(-45)`); hFil.attr('patternTransform', `${sc} rotate(30)`); hMisr.attr('patternTransform', `${sc} rotate(90)`); hDisp.attr('patternTransform', `${sc} rotate(-30)`);
+  waterLOD(k); drawRelief(k);
   { const lv = k < 0.25 ? 0 : k < 0.6 ? 1 : k < 1.5 ? 2 : 3; if((VIEW_SET || landLv < 0) && lv !== landLv){ landLv = lv; landMP.attr('d', landLOD(lv)); } }   /* coarser land outline while zoomed out */
   if(CX.clip){ const key = CX.lk2(); if(key !== CX.lk){ CX.lk = key; const dd = CX.lod(XK(), cxLv()); CX.clip.attr('d', dd); CX.wash.attr('d', dd); if(CX.dim) CX.dim.attr('d', CX.DIM_SHEET + dd); } }   /* the outline's clip and wash follow its level of detail */
   gWL.style('display', k < 6 && !LIGHT ? null : 'none');   /* the simplified coast would drift from the real one close in */
@@ -541,24 +611,28 @@ function render(){
     }
   }
   /* 2. points */
-  const bdg = [];
+  const bdg = [], late = [];   /* Version 534: while a version is seen from afar (named) the four rivers' names are placed before the city dots, and a dot under one of them waits */
   pts.forEach(p=>{
     /* in a source-tier view the lettered limits are the evidence, so they show earlier and only for that tier */
     const mk = (TIER && p.badge) ? Math.min(p.minK, 0.55) : p.minK;
-    let vis = (p.layer==='base' || layerOn[p.layer]) && k >= mk && !(TIER && p.tiers && !p.tiers.includes(TIER)) && (!quiet || QUIET_PTS.has(p.layer)) && !clean, x = 0, y = 0;
+    let vis = (p.layer==='base' || layerOn[p.layer]) && k >= mk && !(TIER && p.tiers && !p.tiers.includes(TIER)) && (!quiet || QUIET_PTS.has(p.layer) || (named && p.layer === 'cities')) && !clean, x = 0, y = 0;
     /* Version 121: zoomed far out (the whole region on a phone) the small site symbols (diamonds, triangles, squares, rings) wait for the
        first zoom step, as their names already did; the numbered discs, the capital's star and the city dots stay */
     if(vis && k < 0.25 && p.sym && p.sym !== 'capital' && p.sym !== 'badge') vis = false;
     if(vis){ x = T.applyX(p.v[0]); y = T.applyY(p.v[1]); if(!p.keep && bc.some(c=>Math.hypot(c.x-x, c.y-y) < 21)) vis = false; }
     if(vis && p.badge){ if(bdg.some(c=>Math.hypot(c[0]-x, c[1]-y) < 17)) vis = false; else bdg.push([x,y]); }
     p.vis = vis; p.g.style('display', vis ? null : 'none');
-    if(vis){ p.g.attr('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`); placed.push({x:x-5, y:y-5, w:10, h:10}); }
+    if(vis){ p.g.attr('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`); (named && p.layer === 'cities' ? late : placed).push({x:x-5, y:y-5, w:10, h:10, p}); }
   });
   /* 3. labels */
   const inView = b => b.x >= 10 && b.x+b.w <= W-10 && b.y >= 10 && b.y+b.h <= H-10;
-  const order = lbls.filter(l=>(l.layer==='base' || layerOn[l.layer]) && k >= l.minK && !(l.maxK && k >= l.maxK) && (!l.ptRef || l.ptRef.vis) && (!quiet || QUIET_LBL.has(l.layer)) && !(clean && (CLEAN_LBL.has(l.layer) || l.point || l.noClean))).sort((a,b)=>a.pri-b.pri);
+  const priOf = l=>named && l.four ? -5 : l.pri;   /* right after the title */
+  const order = lbls.filter(l=>(l.layer==='base' || layerOn[l.layer]) && k >= l.minK && !(l.maxK && k >= l.maxK) && (!l.ptRef || l.ptRef.vis) && (!quiet || QUIET_LBL.has(l.layer) || (named && NAMED_LBL.has(l.layer))) && !(clean && (CLEAN_LBL.has(l.layer) || l.point || l.noClean))).sort((a,b)=>priOf(a)-priOf(b));
   const shown = new Set();
+  const setLate = ()=>{ late.splice(0).forEach(q=>{ if(placed.some(c=>c.four && q.x < c.x+c.w && q.x+q.w > c.x && q.y < c.y+c.h && q.y+q.h > c.y)){ q.p.vis = false; q.p.g.style('display','none'); } else placed.push(q); }); };
   for(const l of order){
+    if(late.length && !l.free && !l.four) setLate();
+    if(l.ptRef && !l.ptRef.vis) continue;
     const far_ = !!(l.farV && k < 1.0), lv_ = far_ ? l.farV[0] : l.v, px = T.applyX(lv_[0]), py = T.applyY(lv_[1]) + l.dy;
     if(l.free){   /* the country name: drawn behind the rest; labels placed after it keep clear of it */
       /* Version 121: it takes the first of a few nearby spots (over the Red Sea, central Arabia, the Nubian desert, Najd) that is clear
@@ -566,7 +640,7 @@ function render(){
       const fb = k >= l.subK ? l.bbC.full : l.bbC.main;
       let fx = px + l.dx, fy = py;
       /* the clear spot, or else the one that covers least of them */
-      const over = b => placed.reduce((t, p)=>t + Math.max(0, Math.min(b.x+b.w, p.x+p.w) - Math.max(b.x, p.x)) * Math.max(0, Math.min(b.y+b.h, p.y+p.h) - Math.max(b.y, p.y)), 0);
+      const over = b => placed.concat(late).reduce((t, p)=>t + Math.max(0, Math.min(b.x+b.w, p.x+p.w) - Math.max(b.x, p.x)) * Math.max(0, Math.min(b.y+b.h, p.y+p.h) - Math.max(b.y, p.y)), 0);
       /* each spot is tried at full size and then a little smaller (as the discs are), before the next spot: the name stays over the lands */
       let best = Infinity, fs = 1;
       const boxAt = (x, y, sc) => ({x:x + (fb.x - 4)*sc, y:y + (fb.y - 2)*sc, w:(fb.w + 8)*sc, h:(fb.h + 4)*sc});
@@ -592,7 +666,7 @@ function render(){
              name no longer lands hundreds of km away (Nawaz: "Names are all over the places on map"; the Sayḥān's over the Black Sea); small 7-8 px slides are tried first */
           .filter(nd=>Math.hypot(nd[0], nd[1]) <= Math.max(12, NUDGE_DEG * k));
       [[px, py]].concat((far_ ? l.farV.slice(1).concat(l.av || [], [l.v]) : (l.av || [])).map(v=>[T.applyX(v[0]), T.applyY(v[1]) + l.dy])).forEach(([ax, ay])=>
-        nudges.forEach(nd=>{ const x = ax + l.dx + nd[0], ny = ay - py + nd[1];
+        nudges.forEach(nd=>{ const x = ax + (far_ && l.farDx ? l.farDx : l.dx) + nd[0], ny = ay - py + nd[1];
           if(withSub) cands.push({x, ny, bb:l.bbC.full, sub:true}); cands.push({x, ny, bb:l.bbC.main, sub:false}); }));
     }
     /* Version 176: the first spot clear of everything placed and of the outline's line; failing that, the first clear of everything placed (as before) */
@@ -604,14 +678,15 @@ function render(){
       if(!cross){ pick = c; pick.boxes = boxes; pick.y = yy; break; }
       if(!near){ near = Object.assign({}, c, {boxes, y:yy}); }
     }
-    if(!pick && !far_ && !(l.strict && (l.strict !== 'narrow' || W < 600))) pick = near;   /* Version 529: 'narrow' = strict on phone-width maps only */
+    if(!pick && (!far_ || l.sureFar) && !(l.strict && (l.strict !== 'narrow' || W < 600))) pick = near;   /* Version 529: 'narrow' = strict on phone-width maps only */
     if(!pick && l.pri <= 0){ pick = cands[0]; pick.y = py; pick.boxes = [{x:pick.x+pick.bb.x, y:py+pick.bb.y, w:pick.bb.w, h:pick.bb.h}]; }
     if(!pick) continue;
-    pick.boxes.forEach(b=>placed.push(b)); shown.add(l);
+    pick.boxes.forEach(b=>{ if(l.four) b.four = true; placed.push(b); }); shown.add(l);
     if(l.point && l.side !== pick.sd){ l.t.attr('text-anchor', pick.sd==='r' ? 'start' : 'end'); l.side = pick.sd; }
     l.t.attr('transform', `translate(${pick.x.toFixed(1)},${(pick.y!=null?pick.y:py).toFixed(1)})${l.rot ? ` rotate(${l.rot})` : ''}`);
     l.subs.forEach(s=>s.style('display', pick.sub ? null : 'none'));
   }
+  if(late.length) setLate();
   lbls.forEach(l=>l.t.style('display', shown.has(l) ? null : 'none'));
   /* 4. qibla arrows at Madinah */
   const showQ = layerOn.links && k >= 1.8 && !clean && !!qa1;

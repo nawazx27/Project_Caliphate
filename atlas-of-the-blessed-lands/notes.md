@@ -2694,3 +2694,27 @@ Done (tools/v533_aral_current.py; shapes kept in tools/data/v533_aral_osm.geojso
 
 Unverified: how much water the eastern basin holds varies year to year; OpenStreetMap's shore is from imagery of recent years, not a dated survey.
 
+
+## Version 534: the map upgraded everywhere (hills, rivers, lakes, names)
+
+Asked (Nawaz): "Give this atlas the necessary updates and upgrades, especially the map."
+
+Not changed: the five outlines (V1 12.3, V2 30.4, V3 37.7, V4 41.2, V5 46.1 million km2), the land colours, the gold line, the posters, the Qur'an and hadith texts.
+
+Done:
+- Hills: before, sharp relief covered only Egypt to Iran and Yemen to Turkiye; India, Central Asia, Europe, West Africa and Southeast Asia had a soft picture. Now real elevation (Mapzen terrain tiles) is shaded for the whole sheet, 20 W - 159 E and 12 S - 64 N, in five levels of sharpness (20, 40, 80, 160, 320 points to a degree; the last two only round al-Sham, al-Hijaz, Egypt, Iraq, Anatolia, Yemen). 200 small pictures in relief/ (about 27 MB); the page loads only those in view, after it has opened, and keeps the old soft relief when a picture cannot be loaded (no connection, or index.html opened without the relief/ folder beside it). At the widest views (k below 0.36) the soft relief is still the one shown.
+- Rivers: every Natural Earth river of ranks 1-9 in the lands of the versions, whole (the Brahmaputra had no Tibetan course; the Irrawaddy, Godavari, Mahanadi, Atbara, Awash and Ili were missing), and 17 rivers of al-Sham, Iraq and western Iran from OpenStreetMap (Tigris end to end 1,962 km, Orontes, Litani, Khabur, Balikh, Zabs, Adhaim, Diyala, Karun, Dez, Karkheh, Zayanda, Yarmuk, Zarqa, Barada, Quwayq). Smaller rivers come in while zooming.
+- Lakes: today's shores from OpenStreetMap (Overture 2026-12-16.0) in and around the versions' lands, with the newer reservoirs (the Grand Ethiopian Renaissance Dam lake, Toshka, Merowe); seasonal salt lakes as pale sheets with a dashed shore.
+- Names: 208 cities, 83 river names laid along their rivers, 20 lakes, about 30 ranges and deserts, 19 islands, 21 seas. Modern names only (Natural Earth), no classical claim. They come in once a version is seen a quarter closer than its own opening view, so the opening views stay clean; the numbered discs still wait for k 0.9.
+- The four rivers of Muslim 2839 are placed before city dots and other names in those views (priOf, setLate in render(), src/eng_c.js), so none loses its name to a city; the Nile's name stands on the west bank in the desert, no longer across the Red Sea.
+- Baikonur's leased area is no longer drawn as a round border inside Kazakhstan.
+- The page no longer fetches any code library from outside (topojson-client 3.1.0 is inside the page).
+- Page text: the relief sentence, the seasonal-water sentence and the sources note updated.
+
+Checked: tools/dev/check.js on all seven address tokens, no errors; desktop, phone, dark and clean-map pictures; which of the four rivers are lettered on opening each version and two zooms closer, desktop and phone, against Version 533 (never fewer).
+Speed against Version 533 (test computer without a graphics card, processor slowed 4 times):
+- Opening on a phone, average of three each: 7.2 s before, 7.1 s now.
+- Dragging and wheel zooming in V5, slow frames, three runs each: 29.9% before, 30.4% now (Southeast Asia); 31.6% before, 31.8% now (Arabia): the same within the noise.
+- Slower: one full redraw after a jump to a close view (phone): about 0.2 s before, 0.3 to 0.4 s now; a full redraw while panning about 20% longer (161 -> 191 ms by al-Sham). The largest single part is the water line inside the lake shores (about 30 ms), which is already left out while a finger or mouse is dragging.
+
+Unverified / open: the hill pictures were tested from local files, not from the published page (it cannot be opened from here). Lake shores and river courses are OpenStreetMap's and Natural Earth's, not surveyed by me. Nesting slivers found while checking, not touched: V2 misses about 1,073 km2 of V1, V3 about 554 km2 of V2 (in China), V5 about 629 km2 of V4; asked him.

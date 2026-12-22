@@ -1231,3 +1231,8 @@ html.fullmap #readbar,html.fullmap #totop{display:none}
 .oldsea{fill:var(--sea);fill-opacity:.55;fill-rule:evenodd;stroke:var(--wline);stroke-width:.9;stroke-dasharray:4 3;stroke-opacity:.8;pointer-events:none}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .river.rass{stroke:#7FC4E2}}
 :root[data-theme="dark"] .river.rass{stroke:#7FC4E2}
+
+/* Version 534: the smaller rivers, drawn as you come closer */
+.river.minor{stroke-width:.85px;stroke-opacity:.75}
+.lake{fill-rule:nonzero}
+.lbl.sea.along{stroke:var(--lblhalo);stroke-width:2.8px;stroke-opacity:.9;letter-spacing:.05em}   /* a river's name along its course lies on the land, so its halo is the land's */

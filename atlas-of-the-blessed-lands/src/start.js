@@ -17,6 +17,7 @@ let rt; window.addEventListener('resize', ()=>{ clearTimeout(rt); rt = setTimeou
 openToken(location.hash.slice(1), true);
 { const ml = document.getElementById('maploading'); if(ml) ml.classList.add('done'); }
 if(OVERLAY_LATER) requestAnimationFrame(()=>setTimeout(()=>{ OVERLAY_LATER = false; buildOverlay(); applyLayers(); update(); }, 0));
+setTimeout(()=>whenIdle(()=>{ tiWait = false; update(); }), 700);   /* Version 534: the sharp relief pictures are asked for once the map has opened */
 setTimeout(()=>whenIdle(()=>{ landLOD(0); landLOD(1); landLOD(2); }), 1200);   /* the coarse coastlines, ready before they are needed */
 /* Version 120: every version's outline is built in quiet moments after the page opens, one per idle slot, so switching versions is
    instant (the first switch to a version used to build it on the spot and stall the page for a second or two on a phone) */

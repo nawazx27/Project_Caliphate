@@ -8,7 +8,11 @@ const relief = 'data:image/webp;base64,' + fs.readFileSync('relief_full.webp').t
 const relief2 = 'data:image/webp;base64,' + fs.readFileSync('relief_world.webp').toString('base64');
 const relief3 = fs.existsSync('relief_heart.webp') ? 'data:image/webp;base64,' + fs.readFileSync('relief_heart.webp').toString('base64') : '';   /* Version 515: the heartlands' sharp relief */
 /* the base maps are TopoJSON whose arcs are already whole-number steps; each arc is packed as text (marker \u0002, see below) */
-const packTopo = f => { const t = JSON.parse(R(f)); t.arcs = t.arcs.map(arc => '\u0002' + arc.map(([a, b]) => encNum(a) + encNum(b)).join('')); return JSON.stringify(t).replace(/</g, '\\u003c'); };
+/* Version 534: the rivers and lakes come from src/water.json (tools/v534_rivers_lakes.py) now, so the base map's own shorter ones, and the arcs only they used, are left out of the page */
+const noWater = t => { delete t.objects.rivers; delete t.objects.lakes; const used = new Map(), walk = a => Array.isArray(a) ? a.map(walk) : (i => { const j = i < 0 ? ~i : i; if(!used.has(j)) used.set(j, used.size); const n = used.get(j); return i < 0 ? ~n : n; })(a);
+  Object.values(t.objects).forEach(o => (o.geometries || [o]).forEach(g => { if(g.arcs) g.arcs = walk(g.arcs); })); const arcs = []; used.forEach((n, j) => { arcs[n] = t.arcs[j]; }); t.arcs = arcs; return t; };
+const baseMap = f => { const t = JSON.parse(R(f)); return t.objects.rivers ? noWater(t) : t; };
+const packTopo = f => { const t = baseMap(f); t.arcs = t.arcs.map(arc => '\u0002' + arc.map(([a, b]) => encNum(a) + encNum(b)).join('')); return JSON.stringify(t).replace(/</g, '\\u003c'); };
 /* outline data as a JSON block ("<" escaped so no string can close the script tag) */
 /* the V2 province shapes are not drawn on the page (since Version 41): it needs only each province's box, to zoom to it from the notes */
 const caliphD = JSON.parse(R('src/caliph.json'));
@@ -28,13 +32,30 @@ const pack = o => Array.isArray(o) ? (isRing(o) && at3(o) ? encRing(o) : o.map(p
 const HIDDEN_OUTLINES = ['sas', 'sah', 'af', 'eu', 'x', 'x3', 'me', 'me8', 'ca', 'rom', 'v2', 'me2', 'arb'];   /* Version 521: V2 (arb, the whole-Nile version) removed at the author's request; data kept; V3-V6 renumbered V2-V5 */   /* Version 517: V3 (me2, the heartland) removed at the author's request; data kept; V4-V7 renumbered V3-V6 */   /* Version 326: V6 (v2, the Super Caliphate) removed at the author's request; data kept */   /* Version 312: V6 (rom, the Mediterranean version) removed at the author's request; the Super Caliphate already holds it and becomes V6 */   /* Version 296: V2 (me8) and V4 (ca) removed at the author's request */   /* Version 283: CALIPH.sas is now the V5 of the Indian subcontinent (the old V5 shape stays in tools/data/v5_shape_v276.json) */
 const caliphPage = Object.fromEntries(Object.entries(caliphD).map(([k, v]) => [k, HIDDEN_OUTLINES.includes(k) && v && v.polys ? Object.assign({}, v, {polys: []}) : v]));
 const caliphJ = JSON.stringify(pack(caliphPage)).replace(/</g, '\\u003c');
-const fourRiversJ = JSON.stringify(pack(JSON.parse(R('src/four_rivers.json')).rivers)).replace(/</g, '\\u003c');
-const tracedRiversJ = JSON.stringify(pack(JSON.parse(R('src/traced_rivers.json')).rivers)).replace(/</g, '\\u003c');   /* Version 512: other rivers traced end to end (the Aras, tools/v512_trace_aras.py) */   /* Version 430: the four rivers of Muslim 2839 traced end to end (tools/v430_trace_rivers.py) */
+/* Version 534: every river and lake comes with a simpler copy ("lo") for the zoomed-out views, made here once (Douglas-Peucker in the map's own projection, so it is even at every latitude) */
+const mercY = lat => Math.log(Math.tan(Math.PI/4 + lat*Math.PI/360))*180/Math.PI;
+const rdp = (r, eps) => { const n = r.length; if(n < 3) return r; const X = r.map(q => q[0]), Y = r.map(q => mercY(q[1])), keep = new Uint8Array(n); keep[0] = keep[n-1] = 1; const st = [0, n-1], e2 = eps*eps;
+  while(st.length){ const j = st.pop(), i = st.pop(); if(j - i < 2) continue; const dx = X[j]-X[i], dy = Y[j]-Y[i], L2 = dx*dx + dy*dy; let md = -1, mi = -1;
+    for(let k = i+1; k < j; k++){ const px = X[k]-X[i], py = Y[k]-Y[i]; let t = L2 ? (px*dx + py*dy)/L2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t; const qx = px - t*dx, qy = py - t*dy, d2 = qx*qx + qy*qy; if(d2 > md){ md = d2; mi = k; } }
+    if(md > e2){ keep[mi] = 1; st.push(i, mi, mi, j); } }
+  return r.filter((q, i) => keep[i]); };
+const LO_EPS = 0.012, rsize = r => { let x0 = 999, x1 = -999, y0 = 999, y1 = -999; r.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }); return Math.max(x1 - x0, y1 - y0); };
+const loLines = P => P.filter(r => rsize(r) > 0.03).map(r => rdp(r, LO_EPS));
+const withLo = L => L.map(r => r.parts ? Object.assign({}, r, {lo: r.area ? r.parts : loLines(r.parts)}) : r);
+/* rings are turned so that shores run one way and islands the other, so lakes can be drawn as one shape */
+const areaS = r => { let a = 0; for(let i = 0; i < r.length; i++){ const p = r[i], q = r[(i+1) % r.length]; a += p[0]*q[1] - q[0]*p[1]; } return a; };
+const orient = P => P.flatMap(poly => poly.map((r, i) => (areaS(r) > 0) === (i === 0) ? r : r.slice().reverse()));
+const waterD = JSON.parse(R('src/water.json')), loRings = rs => rs.filter(r => rsize(r) > 0.12).map(r => rdp(r, LO_EPS)).filter(r => r.length > 3);
+const lakeR = orient(waterD.lakes.flatMap(l => l.polys)), seasR = orient(waterD.seasonal);
+const waterJ = JSON.stringify(pack({rivers: waterD.rivers.map(b => ({z: b.z, c: b.c, parts: b.parts, lo: b.z < 2 ? loLines(b.parts) : []})), lakes: lakeR, lakesLo: loRings(lakeR), seas: seasR, seasLo: loRings(seasR)})).replace(/</g, '\\u003c');
+const fourRiversJ = JSON.stringify(pack(withLo(JSON.parse(R('src/four_rivers.json')).rivers))).replace(/</g, '\\u003c');   /* Version 430: the four rivers of Muslim 2839 traced end to end (tools/v430_trace_rivers.py) */
+const tracedRiversJ = JSON.stringify(pack(withLo(JSON.parse(R('src/traced_rivers.json')).rivers))).replace(/</g, '\\u003c');   /* Version 512: other rivers traced end to end (the Aras, tools/v512_trace_aras.py; Version 534: the Tigris and the rivers of al-Shām, Iraq and western Iran) */
+const reliefTilesJ = JSON.stringify(JSON.parse(R('src/relief_tiles.json')));   /* Version 534: which sharp relief pictures there are in relief/ */
 const geo = packTopo('geo2.json'), geoLo = packTopo('landlo.json');
 /* Version 98: the two coarse coastlines drawn when zoomed out (landLOD levels 0 and 1 in src/eng_b.js) are made here once,
    with the same projection, data and simplifyD as the page, instead of on the reader's phone each time the page opens */
 const landLodJ = (() => {
-  const d3n = require('./node_modules/d3'), tj = require('./node_modules/topojson-client'), g = JSON.parse(R('geo2.json'));
+  const d3n = require('./node_modules/d3'), tj = require('./node_modules/topojson-client'), g = baseMap('geo2.json');
   const src = R('src/eng_b.js'), grab = (a, b) => src.slice(src.indexOf(a), src.indexOf(b));
   const simplifyD = new Function(grab('function parseD(', 'function clipRing(') + grab('function simplifyD(', '/* used below k') + 'return simplifyD;')();
   const proj = d3n.geoMercator().fitSize([1000,1000], {type:"MultiPoint", coordinates:[[27,9],[61,41]]});
@@ -60,13 +81,11 @@ const landLodJ = (() => {
 })();
 const natJ = JSON.stringify(pack(Object.assign(JSON.parse(R('src/nat.json')), {pol: undefined}))).replace(/</g, '\\u003c');   /* Natural + political was removed in Version 60 */
 
-let js = [R('src/head.js'), R('src/old_data.js'), R('src/new_geom.js').replace('__GENERATED__', gen), R('src/new_info.js'), R('src/eng_a.js'), R('src/eng_b.js'), R('src/eng_c.js'), R('src/eng_d.js'), R('src/eng_e.js'), R('src/start.js'), R('src/polish.js')].join('\n');
+let js = [R('src/head.js'), R('src/old_data.js'), R('src/new_geom.js').replace('__GENERATED__', gen), R('src/new_info.js'), R('src/eng_a.js'), R('src/new_names.js'), R('src/eng_b.js'), R('src/eng_c.js'), R('src/eng_d.js'), R('src/eng_e.js'), R('src/start.js'), R('src/polish.js')].join('\n');
 js = js.replace('__RELIEF__', relief).replace('__RELIEF2__', relief2).replace('__RELIEF3__', relief3) + '\n})();\n';
 if(MIN){ const before = js.length; js = esb.transformSync(js, {minify:true, charset:'utf8', target:'es2020', legalComments:'none'}).code; console.log('js', before, '->', js.length); }
 
-const fonts = `<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="preconnect" href="https://fonts.googleapis.com">
+const fonts = `<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&family=Amiri:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">`;
 
@@ -80,13 +99,14 @@ ${css}
 </style>
 ${R('src/body.html')}
 <script>/* Version 508: only the parts of d3 7.9 the atlas uses (selection, transition, zoom, geo, min), 70 KB instead of 280 KB, inline; made by esbuild from src/vendor/d3_entry.js */${R('src/vendor/d3custom.min.js').replace(/<\/script/gi, '<\\/script')}</script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-<script>/* if a library host is unreachable, try a second one */window.d3||document.write('<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"><\\/script>');window.topojson||document.write('<script src="https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js"><\\/script>');</script>
+<script>/* Version 534: topojson-client 3.1.0 (ISC licence, Mike Bostock) comes inside the page too, so the map needs no other host to open */${R('node_modules/topojson-client/dist/topojson-client.min.js').replace(/<\/script/gi, '<\\/script')}</script>
 <script type="application/json" id="geo">${geo}</script>
 <script type="application/json" id="geolo">${geoLo}</script>
 <script type="application/json" id="caliph">${caliphJ}</script>
 <script type="application/json" id="fourrivers">${fourRiversJ}</script>
 <script type="application/json" id="tracedrivers">${tracedRiversJ}</script>
+<script type="application/json" id="water">${waterJ}</script>
+<script type="application/json" id="relieftiles">${reliefTilesJ}</script>
 <script type="application/json" id="nat">${natJ}</script>
 <script type="application/json" id="landlod">${landLodJ}</script>
 <script>

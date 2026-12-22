@@ -19,19 +19,20 @@ const geoP = (()=>{ const t = geo.transform, sx = t ? t.scale[0] : 1, sy = t ? t
   return {type:'Topology', objects:geo.objects, arcs:geo.arcs.map(arc=>{ let x = 0, y = 0;
     return arc.map(p=>{ if(t){ x += p[0]; y += p[1]; } else { x = p[0]; y = p[1]; } return proj([x*sx + tx, y*sy + ty]); }); })}; })();
 const gpP = d3.geoPath();   /* for shapes already projected */
+/* Version 534: Natural Earth draws the leased ground of the Baikonur launch site as if it were a country (a ring in the middle of Kazakhstan); it is Kazakhstan's land, so no border is drawn round it */
+[geoP, geoLo].forEach(t=>t.objects.countries.geometries.forEach(g=>{ if(g.properties.n === 'Baikonur') g.properties.n = 'Kazakhstan'; }));
+const realBorder = (a, b) => a !== b && a.properties.n !== b.properties.n;
 const countries = topojson.feature(geoP, geoP.objects.countries);
 /* Version 528: the full land outline (the merged countries and its path) is made the first time it is needed (zoomed in, or the detail maps), not at opening */
 const GEO_SIG = geo.arcs.length + ':' + geo.arcs.reduce((t, a) => t + a.length, 0);   /* lets the page check build.js made the coarse copies from this same base map */
 let LAND_D_ = null; const landD = () => LAND_D_ || (LAND_D_ = gpP(topojson.merge(geoP, geoP.objects.countries.geometries)));
 const arabLand = topojson.merge(geoP, geoP.objects.countries.geometries.filter(g=>ARAB_IDS.includes(String(g.id))));
-const borders = topojson.mesh(geoP, geoP.objects.countries, (a,b)=>a!==b);
-const lakes = topojson.feature(geoP, geoP.objects.lakes);
-const rivers = topojson.feature(geoP, geoP.objects.rivers);
+const borders = topojson.mesh(geoP, geoP.objects.countries, realBorder);
 const deserts = topojson.feature(geoP, geoP.objects.deserts);
 const disputed = topojson.feature(geoP, geoP.objects.disputed);
 let landPSet = false;   /* Version 528: the detail maps' full land outline (landP) is written the first time they are drawn (src/eng_d.js), not at opening */
 const landLo = topojson.merge(geoLo, geoLo.objects.countries.geometries);
-const bordersLo = topojson.mesh(geoLo, geoLo.objects.countries, (a,b)=>a!==b);
+const bordersLo = topojson.mesh(geoLo, geoLo.objects.countries, realBorder);
 
 /* ---------------- main map scaffold ---------------- */
 const svg = d3.select('#map');
@@ -81,6 +82,12 @@ const reliefImg = gRelief.append('image').attr('class','relief').attr('href', RE
 const RH0 = P([15, 45]), RH1 = P([66, -5]);
 const reliefHeart = gRelief.append('image').attr('class','relief-hd').attr('x', RH0[0]).attr('y', RH0[1]).attr('width', RH1[0]-RH0[0]).attr('height', RH1[1]-RH0[1]).attr('preserveAspectRatio','none').style('display','none');
 let reliefHeartSet = false; const RH_W = RH1[0]-RH0[0], RH_PX = 2040;
+/* Version 534: sharp relief of real elevation everywhere the versions reach (20 W - 159 E, 12 S - 64 N), in pictures of 1024 x 1024 points beside
+   the page (relief/<level>/<x>_<y>.webp, tools/v534_relief_tiles.py), five levels of sharpness: 20, 40, 80, 160 and 320 points to a degree (the last two
+   round the heartlands). Only the pictures the view needs are fetched, when it needs them (drawTiles in src/eng_c.js); until they are there, or if they
+   cannot be fetched, the pictures inside the page are drawn as before. They sit in their own group, which undoes the map's scale, so their
+   edges can be put on whole screen points and no hairline shows between two of them */
+const gTiles = gRelief.append('g').attr('class','relief-tiles');
 world.append('g').attr('data-layer','desert').selectAll('path').data(deserts.features).join('path').attr('class','desert').attr('d', gpP);
 const gCountries = world.append('g').attr('data-layer','modern');
 /* Version 528: the countries are never painted, only clicked (.country in style.css), so their click areas come from the simple copy
@@ -89,34 +96,37 @@ const COUNTRY_LO = new Map(topojson.feature(geoLo, geoLo.objects.countries).feat
 gCountries.selectAll('path').data(countries.features).join('path').attr('class','country').attr('d', d=>{ const lo = COUNTRY_LO.get(d.id + '|' + d.properties.n); return (lo && lo.geometry && gp(lo)) || gpP(d); })
   .on('click', (e,d)=>{ e.stopPropagation(); showInfo('modern', d.properties.n); markSel(null); openSheet('infocard'); })
   .append('title').text(d=>d.properties.n);
-/* the great rivers heavier, the next rank a little heavier, as a printed map grades them */
-const RIV_MAJOR = new Set(['Nile','El Bahr el Abyad','Bahr el Jebel','Albert Nile','Tigris','Dicle','Euphrates','Firat','Al Furat','Shatt al Arab','Amu  Darya','Syr  Darya','Indus','Ganges','Brahmaputra','Volga','Danube','Niger','Congo','Zambezi','Yangtze','Chang Jiang','Mekong','Ob','Yenisey','Lena','Amazonas','Mississippi','Huang','Amur','Irtysh']);
-const RIV_MID = new Set(['Jordan','Karkheh','Helmand','Kura','Aras','Harirud','Atrek','Sobat','Shebele','Shabeelle','Jubba','Omo','Victoria Nile','Blue Nile','Ural','Don','Dnipro','Rhine','Sénégal','Benue','Sutlej','Chenab','Jhelum','Tarim','Orange','Limpopo','Lualaba','Kama','Missouri','Paraná','St. Lawrence','Mackenzie','Yukon','Murray','Rosetta Branch','Damietta Branch']);
-/* Version 430: the four rivers of the hadith (Sayḥān, Jayḥān, the Euphrates, the Nile) are drawn from their own end-to-end tracing (OpenStreetMap,
-   tools/v430_trace_rivers.py); the base map's coarser pieces of them are left out so they are not drawn twice */
-const FOUR_R = unpackRings(JSON.parse(document.getElementById('fourrivers').textContent));
-const FOUR_OLD = new Set(['Nile','El Bahr el Abyad','Bahr el Jebel','Albert Nile','Victoria Nile','Kagera','Rosetta Branch','Damietta Branch','Euphrates','Firat','Al Furat','Shatt al Arab','Blue Nile']);
-/* Version 512: other rivers traced end to end from OpenStreetMap (src/traced_rivers.json: the Aras, al-Rass) replace the base map's shorter line */
-const TRACED_R = unpackRings(JSON.parse(document.getElementById('tracedrivers').textContent));
-TRACED_R.forEach(r=>[].concat(r.base || []).forEach(b=>FOUR_OLD.add(b)));
-world.append('g').selectAll('path').data(rivers.features.filter(d=>!FOUR_OLD.has(d.properties.n))).join('path').attr('class',d=>'river'+(RIV_MAJOR.has(d.properties.n)?' major':RIV_MID.has(d.properties.n)?' mid':'')).attr('d', gpP);
-{ const gF = world.append('g'); TRACED_R.filter(r=>!r.area).forEach(r=>gF.append('path').attr('class','river '+(r.cls || (RIV_MAJOR.has(r.base)?'major':RIV_MID.has(r.base)?'mid':''))).attr('data-river', r.k).attr('d', r.parts.map(lineD).join('')).append('title').text(r.n)); FOUR_R.forEach(r=>gF.append('path').attr('class','river major four').attr('data-river', r.k).attr('d', r.parts.map(lineD).join('')).append('title').text(r.n + ' · one of the four rivers of Muslim 2839')); }
+/* Version 534: the rivers. Natural Earth's rivers, whole (src/water.json, tools/v534_rivers_lakes.py), in groups by rank: the great rivers and the next
+   rank at every zoom, the smaller ones as you come closer (RIV_K). Rivers with their own end-to-end tracing from OpenStreetMap (the four rivers of
+   the hadith, Version 430; the Aras, the Amu and Syr Darya, Versions 512-525; the Tigris, the Orontes, the Zabs, the Karun and others, Version 534) are drawn
+   from it. Each is drawn from its simpler copy ("lo") until the zoom where every path is cut to the view (k 1.5), then from the full one */
+/* the points stay packed until a copy is first drawn, so opening the page does not unpack the full rivers and lakes it is not yet showing */
+const FOUR_R = JSON.parse(document.getElementById('fourrivers').textContent);
+const TRACED_R = JSON.parse(document.getElementById('tracedrivers').textContent);
+const WATER = JSON.parse(document.getElementById('water').textContent);
+/* the same drawing as lineD and ringD, straight from the Mercator formula (these are the longest lines on the page) */
+const PX0 = P([0, 0]), PXK = P([1, 0])[0] - PX0[0], R2D = 180/Math.PI;
+const fastD = pts => { let d = ''; for(const p of unpackRings(pts)) d += (d ? 'L' : 'M') + Math.round((PX0[0] + p[0]*PXK)*100)/100 + ',' + Math.round((PX0[1] - Math.log(Math.tan(Math.PI/4 + p[1]*Math.PI/360))*R2D*PXK)*100)/100; return d; };
+const linesD = parts => parts.map(fastD).join(''), ringsD = rings => rings.map(r=>fastD(r) + 'Z').join('');
+const RIV_K = [0, 0.75, 1.5];   /* the zoom each rank is drawn from */
+const WPATH = [];   /* {el, lo, full, minK}: every water path, its two copies made when first needed (waterLOD in src/eng_c.js) */
+const waterPath = (g, cls, lo, full, minK) => { const el = g.append('path').attr('class', cls); WPATH.push({el, lo, full, minK: minK || 0, d:[null, null], lv:-1}); return el; };
+{ const gR = world.append('g'); WATER.rivers.slice().sort((a, b)=>b.z - a.z).forEach(b=>waterPath(gR, 'river' + (b.c ? ' ' + b.c : b.z ? ' minor' : ''), ()=>linesD(b.lo), ()=>linesD(b.parts), RIV_K[b.z]));
+  const gF = world.append('g'); TRACED_R.filter(r=>!r.area).forEach(r=>waterPath(gF, 'river ' + (r.cls || 'minor'), ()=>linesD(r.lo), ()=>linesD(r.parts), r.cls ? 0 : RIV_K[1]).attr('data-river', r.k).append('title').text(r.n));
+  FOUR_R.forEach(r=>waterPath(gF, 'river major four', ()=>linesD(r.lo), ()=>linesD(r.parts)).attr('data-river', r.k).append('title').text(r.n + ' · one of the four rivers of Muslim 2839')); }
 const gLava = world.append('g').attr('data-layer','lava');
 LAVA.forEach(l=>gLava.append('path').attr('class','lavaf').attr('data-sel','lava').attr('d', ringD(l.p)).on('click', e=>{ e.stopPropagation(); select('lava'); }).append('title').text(l.n+' (approximate)'));
 const gFill = world.append('g').attr('clip-path','url(#landclip)');
-/* Version 516: the Aral Sea (Buḥayrat Khwārazm) as it was in 1960, a pale water sheet with a dashed shore under today's two small lakes (Version 533: that entry is off the page; this now draws the Aral's seasonal eastern basin)
-   (tools/v516_aral_1960.py: the shore rebuilt from elevation at 53 m) */
-TRACED_R.filter(r=>r.area && !r.lake).forEach(r=>world.append('path').attr('class','oldsea').attr('data-river', r.k).attr('d', r.parts.map(ringD).join('')).append('title').text(r.n));
-/* Version 533: today's Aral Sea from OpenStreetMap (tools/v533_aral_current.py) in place of Natural Earth's two Aral lakes; the eastern basin,
-   water in some years only, is the pale dashed sheet above (the 1960 sea is no longer drawn) */
-const AR_REP = new Set(TRACED_R.filter(r=>r.lake).flatMap(r=>r.replaces || []));
-const lakeF = lakes.features.filter(f=>!AR_REP.has(f.properties.n)).concat(TRACED_R.filter(r=>r.lake).flatMap(r=>r.polys.map(pl=>({type:'Feature', properties:{n:r.n}, geometry:{type:'Polygon', coordinates:pl.map(rr=>rr.map(P))}}))));
-world.append('g').selectAll('path').data(lakeF).join('path').attr('class','lake').attr('fill-rule','evenodd').attr('d', gpP);
+/* Version 534: seas and lakes that hold water in some years or seasons only (salt lakes, chotts, hamuns from OpenStreetMap; the Aral's eastern basin, Version 533): a pale sheet with a dashed shore */
+waterPath(world, 'oldsea', ()=>ringsD(WATER.seasLo), ()=>ringsD(WATER.seas));
+TRACED_R.filter(r=>r.area && !r.lake).forEach(r=>waterPath(world, 'oldsea', ()=>ringsD(r.lo), ()=>ringsD(r.parts)).attr('data-river', r.k).append('title').text(r.n));
+/* today's lakes and reservoirs, from OpenStreetMap where the versions reach (Version 534) with the Aral as it is today (Version 533, tools/v533_aral_current.py), from Natural Earth elsewhere */
+const ARAL_R = TRACED_R.filter(r=>r.lake).flatMap(r=>r.polys.flat()), lakeLo = ()=>ringsD(WATER.lakesLo.concat(ARAL_R)), lakeFull = ()=>ringsD(WATER.lakes.concat(ARAL_R));
+waterPath(world.append('g'), 'lake', lakeLo, lakeFull);
 /* lakes ringed inside their shores like the seas (an engraved water line just within the shore) */
 const lakeRings = world.append('g').attr('clip-path','url(#lakeclip)');
-{ const ld = lakeF.map(f=>gpP(f)).join(''), lr = lakeRings;
-  sdefs.append('clipPath').attr('id','lakeclip').append('path').attr('d', ld);
-  lr.append('path').attr('class','lakering').attr('d', ld); lr.append('path').attr('class','lakeringm').attr('d', ld); }
+{ waterPath(sdefs.append('clipPath').attr('id','lakeclip'), '', lakeLo, lakeFull);
+  waterPath(lakeRings, 'lakering', lakeLo, lakeFull); waterPath(lakeRings, 'lakeringm', lakeLo, lakeFull); }
 const gGrat = world.append('g').attr('data-layer','graticule').style('pointer-events','none');
 const gratPath = gGrat.append('path').attr('class','grat');
 /* borders: a simplified line at small scales, the full line close in (swapped in render) */
