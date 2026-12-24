@@ -2787,3 +2787,20 @@ Done (tools/v539_v1_v2_north_macedonia.py, then tools/v386_areas_ellipsoid.py):
 - Its name is on the map again, centred on the country as in Version 536 (taken out in Version 537).
 - Checked: only shj and me9 changed; nothing lost; no holes; the whole country inside both; old points changed only along its borders (20.59-23.01 E, 41.04-42.02 N). Skopje, Ohrid, Tetovo, Kumanovo, Strumica, Prilep and Debar are in; Sofia, Varna, Tirana, Fier, Pristina and Kyustendil stay out.
 - Page text: V1's note and V2's note say that the maps claim only the south of the country and that the rest is in at the author's request; the versions paragraph, V2's button and both search entries say "all of North Macedonia".
+
+## Version 540: Albania up to the red line in V1 and V2
+
+Asked (Nawaz): a phone screenshot of V1 with a red line drawn across northern Albania and "Bring the border up until there.", then, while it was being worked on: "The red line that I drew on the map is for reference. Don't make the border a straight line like I did. That red line is just for your reference until where that border should be brought up to." Applied directly, to V1 (the version in the screenshot) and to V2, because V2 holds all of V1's Balkan land.
+
+RULE from this: a line drawn by hand on a screenshot shows how far the border should go; unless a straight line is asked for, the border itself follows real boundaries near it.
+
+Done (tools/v540_albania_trace.py, tools/v540_v1_v2_albania.py, then tools/v386_areas_ellipsoid.py):
+- The screenshot (reference/v540_albania_redline.jpg) was placed by fitting V1's drawn line in it to V1 itself (median 0.7 km off). The red line runs at about 41.83 N from the coast above Lezhe and rises to the corner where Albania, Kosovo and North Macedonia meet (20.57 E, 41.87 N).
+- The border follows present-day local boundaries: each of Albania's local units with three tenths or more of its land south of the red line is in whole (331 of 401). Narrow notches between them are closed, and the last 6 km run up to the corner. The edge is about 2 km from the red line on average and 5 km at most; 7 km2 south of the line stay out, 133 km2 north of it are in.
+- Albania 39% -> 77% (21,790 of 28,330 km2; +10,790 in each version): V1 12.406 -> 12.417 million km2, V2 30.444 -> 30.455 (the text now says about 30.5). Rows stay 34 and 80. V3, V4 and V5 unchanged: they already held it.
+- In: Tirana, Durres, Elbasan, Fier, Lushnje, Kruje, Lac, Lezhe, Rreshen, Rubik, Burrel, Bulqize, Peshkopi. Out: Shkoder, Puke, Kukes.
+- Albania's name is on the map now (it was the one country there without a name), centred on the country.
+- Checked: only shj and me9 changed; no holes; old points changed only around Albania (19.45-20.60 E, 40.55-41.88 N); 0.4 km2 of the line's own margin off the south coast was smoothed away, no land.
+- Page text: V1's and V2's notes, the versions paragraph, V2's button and both search entries.
+
+Noticed, not changed: zoomed far in, the hill shading has a faint level seam near 41.3 N by Tirana, where two relief pictures meet.
