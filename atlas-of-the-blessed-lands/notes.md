@@ -2777,3 +2777,13 @@ Done (tools/v538_megali_trace.py, tools/v538_v1_v2_megali.py, then tools/v386_ar
 - Page text: V1's note, the versions paragraph (V1 now about 12.4 million km2), V2's button, note and both search entries. The note says the maps are modern political claims, not a source on the blessed lands, and that the land is there at the author's request.
 
 Still open: the nesting slivers listed under Version 534 (he has not answered).
+
+## Version 539: North Macedonia whole in V1 and V2
+
+Asked (Nawaz): "Add North Macedonia.", in answer to the question whether to keep the Bulgarian and North Macedonian parts of Version 538 (applied directly). Taken as the whole country, in both V1 and V2, because Version 538 had put its Bitola strip in both; southern Albania and southern Bulgaria stay.
+
+Done (tools/v539_v1_v2_north_macedonia.py, then tools/v386_areas_ellipsoid.py):
+- North Macedonia 8% -> all of it in V1 and V2 (+23,280 km2 each): V1 12.382 -> 12.406 million km2, V2 30.420 -> 30.444. Rows stay 34 and 80. V3, V4 and V5 unchanged: they already held it.
+- Its name is on the map again, centred on the country as in Version 536 (taken out in Version 537).
+- Checked: only shj and me9 changed; nothing lost; no holes; the whole country inside both; old points changed only along its borders (20.59-23.01 E, 41.04-42.02 N). Skopje, Ohrid, Tetovo, Kumanovo, Strumica, Prilep and Debar are in; Sofia, Varna, Tirana, Fier, Pristina and Kyustendil stay out.
+- Page text: V1's note and V2's note say that the maps claim only the south of the country and that the rest is in at the author's request; the versions paragraph, V2's button and both search entries say "all of North Macedonia".
