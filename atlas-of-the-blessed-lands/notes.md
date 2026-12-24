@@ -2735,3 +2735,17 @@ Still open: the nesting slivers listed under Version 534 (not touched; he has no
 **Also in this version (found while checking the phone view):** Version 534 had made the Nile lose its name on a phone at the opening zoom and a little closer (scale 0.45 to 0.81), because the title "Dār al-Amān" takes the west bank on a narrow map. Version 533's own six spots for the name are back as a second choice (`NILE_FAR`, `farN` in src/eng_c.js). Checked on a phone against Version 533: the same river names show at all six zooms tried. Still as in Version 533: on a phone zoomed far out, the Nile and the Euphrates carry no name.
 
 The page head also has a short plain description of the atlas (`claude:search` in build.js), so it can be found by search in the owner's own artifact list. It names no person.
+
+## Version 536: North Macedonia in V2
+
+Asked (Nawaz): "Add North Macedonia as well." (after Bulgaria in V2; applied directly, no preview).
+
+Done (tools/v536_v2_north_macedonia.py, then tools/v386_areas_ellipsoid.py):
+- North Macedonia added whole to V2 (me9), 100% inside. V2 30.467 -> 30.493 million km2 (+25,384 km2; the page still says about 30.5 million); its country list 78 -> 79 rows.
+- Only North Macedonia. Serbia, Kosovo, Albania, Montenegro, Bosnia and Herzegovina and Croatia stay out (Version 532). No gap to Bulgaria or Greece and no pocket made.
+- Only the piece of line it touches was redrawn (20.96-23.01 E, 40.85-42.32 N); every other point of V2 is as it was. V1, V3, V4 and V5 unchanged; all the new land was already inside V3.
+- The line runs about 300 m outside the border as before: thin strips of Albania (~44 km2), Kosovo (~39 km2) and Serbia (~24 km2) lie inside it.
+- Page text: V2's button tooltip, the versions paragraph, V2's note and its search entry name North Macedonia (search words Skopje, Bitola, Ohrid, Tetovo).
+- The map had no name for North Macedonia at all (Bulgaria, Greece and Kosovo had theirs). Added to WORLD_LBL (src/eng_a.js) from scale 1.8, where it fits inside the country, with a fifth value that centres it (src/eng_c.js; area names otherwise start at their point). Compared before and after in V2 and V3, desktop and phone, eight zooms each: no other name came, went or was lost.
+
+Still without a name on the map: Albania, San Marino, Timor-Leste (seen, not changed). Still open: the nesting slivers listed under Version 534 (he has not answered).
