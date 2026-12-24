@@ -120,7 +120,7 @@ function buildOverlay(){
   HIST_LBL.forEach(s=>addLabel('histreg', [[s[0]], s[1]?[s[1],'arl','1.3em']:null], [s[2],s[3]], {cls:'hist', minK:s[4], subK:s[4]+0.5, pri:15, color:'--gold'}));
   PASSES.forEach(s=>addPoint('base', [s[1],s[2]], {sym:'pass', name:s[0], minK:s[3], anchor:s[4], cls:'small', pri:13, title:s[0]}));
   COUNTRY_LBL.forEach(c=>addLabel('modern', [[c[0]]], [c[1],c[2]], {cls:'country', minK:c[3], pri:24}));
-  WORLD_LBL.forEach(c=>addLabel('modern', [[c[0]]], [c[1],c[2]], {cls:'country', minK:c[3], pri:25, dx:c[4]||0}));   /* Version 536: a fifth value slides a long name (px) so its middle sits on the point (North Macedonia, 138 px wide) */
+  WORLD_LBL.forEach(c=>addLabel('modern', [[c[0]]], [c[1],c[2]], {cls:'country', minK:c[3], pri:25}));
   /* province (region) labels: smaller than the country name; zoomed far out each shows a short tag instead */
   const R = (layer, name, ar, ll, col, o) => { o = Object.assign({cls:'region', color:col, pri:2}, o||{});
     const tag = REGION_TAG[layer], mk = o.minK||0;

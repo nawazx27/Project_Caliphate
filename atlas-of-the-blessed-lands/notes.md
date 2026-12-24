@@ -2749,3 +2749,13 @@ Done (tools/v536_v2_north_macedonia.py, then tools/v386_areas_ellipsoid.py):
 - The map had no name for North Macedonia at all (Bulgaria, Greece and Kosovo had theirs). Added to WORLD_LBL (src/eng_a.js) from scale 1.8, where it fits inside the country, with a fifth value that centres it (src/eng_c.js; area names otherwise start at their point). Compared before and after in V2 and V3, desktop and phone, eight zooms each: no other name came, went or was lost.
 
 Still without a name on the map: Albania, San Marino, Timor-Leste (seen, not changed). Still open: the nesting slivers listed under Version 534 (he has not answered).
+
+## Version 537: Bulgaria and North Macedonia out of V2 again
+
+Asked (Nawaz): "Ykw, remove north Macedonia and Bulgaria" (V2; applied directly, no preview).
+
+Done: src/caliph.json, src/body.html, src/eng_e.js and src/eng_a.js are byte for byte those of Version 534, so V2's outline, area (30.35 million km2, 77 rows), texts and search entry are as before Version 535, and the map name added for North Macedonia in Version 536 is gone too. Both countries stay in V3, V4 and V5, which never changed.
+
+Kept from Version 535: the Nile keeps its name on phones, and the short page description in the head. Kept in the repo as history, not to be rerun without asking: tools/v535_v2_bulgaria.py, tools/v536_v2_north_macedonia.py.
+
+Still open: the nesting slivers listed under Version 534 (he has not answered).
