@@ -93,6 +93,7 @@ let css = R('src/style.css').replace('__GRAIN__', 'data:image/png;base64,' + R('
 if(MIN){ const before = css.length; css = esb.transformSync(css, {loader:'css', minify:true, charset:'utf8'}).code; console.log('css', before, '->', css.length); }
 let page = `<meta charset="utf-8">
 <title>Atlas of the Blessed Lands</title>
+<meta name="claude:search" content="An interactive map of the blessed lands of the Qur’an and hadith, with five outlines (V1 to V5) drawn by the author. Pan, zoom, search for a place, switch versions, layers and natural or internal lines, and read sourced notes. Looks like a printed parchment atlas with shaded hills. Also: Bilād al-Shām atlas, historical map, caliphate map.">
 ${fonts}
 <style>
 ${css}

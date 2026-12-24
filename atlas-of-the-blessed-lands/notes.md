@@ -2718,3 +2718,20 @@ Speed against Version 533 (test computer without a graphics card, processor slow
 - Slower: one full redraw after a jump to a close view (phone): about 0.2 s before, 0.3 to 0.4 s now; a full redraw while panning about 20% longer (161 -> 191 ms by al-Sham). The largest single part is the water line inside the lake shores (about 30 ms), which is already left out while a finger or mouse is dragging.
 
 Unverified / open: the hill pictures were tested from local files, not from the published page (it cannot be opened from here). Lake shores and river courses are OpenStreetMap's and Natural Earth's, not surveyed by me. Nesting slivers found while checking, not touched: V2 misses about 1,073 km2 of V1, V3 about 554 km2 of V2 (in China), V5 about 629 km2 of V4; asked him.
+
+## Version 535: Bulgaria in V2
+
+Asked (Nawaz): "In v2 add Bulgaria and push" (applied directly, no preview).
+
+Done (tools/v535_v2_bulgaria.py, then tools/v386_areas_ellipsoid.py):
+- Bulgaria added whole to V2 (me9), 100% inside, coast to the Danube. V2 30.35 -> 30.47 million km2 (+113,037 km2); its country list 77 -> 78 rows.
+- Only Bulgaria. The other Balkan states of Version 531 (taken out in Version 532) stay out: North Macedonia, Serbia, Kosovo, Albania, Montenegro, Bosnia and Herzegovina, Croatia. No pocket is made: each still has open borders to lands outside V2.
+- Only the piece of line Bulgaria touches was redrawn (the old points along its borders with Greece and Turkiye); every other point of V2 is as it was. V1, V3, V4 and V5 unchanged; all the new land was already inside V3.
+- As with earlier whole countries the line runs about 300 m outside the border, so thin strips of Romania (~181 km2, along the Danube), Serbia (~84 km2) and North Macedonia (~40 km2) lie inside it.
+- Page text: V2's button tooltip, the versions paragraph (about 30.5 million km2), V2's note and its search entry name Bulgaria.
+
+Still open: the nesting slivers listed under Version 534 (not touched; he has not answered).
+
+**Also in this version (found while checking the phone view):** Version 534 had made the Nile lose its name on a phone at the opening zoom and a little closer (scale 0.45 to 0.81), because the title "Dār al-Amān" takes the west bank on a narrow map. Version 533's own six spots for the name are back as a second choice (`NILE_FAR`, `farN` in src/eng_c.js). Checked on a phone against Version 533: the same river names show at all six zooms tried. Still as in Version 533: on a phone zoomed far out, the Nile and the Euphrates carry no name.
+
+The page head also has a short plain description of the atlas (`claude:search` in build.js), so it can be found by search in the owner's own artifact list. It names no person.

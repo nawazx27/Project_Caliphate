@@ -35,7 +35,7 @@ function addLabel(layer, lines, ll, o){
   if(o.alts) item.av = o.alts.map(P);
   if(/\bfour\b/.test(o.cls || '')) item.four = true;
   if(o.farAt) item.farV = o.farAt.map(P);   /* Version 529: the spot used while zoomed out (k < 1), where a long name would reach the coasts (Baḥr al-Rūm, drawn from its west end, ran onto Syria); on a phone-width map Baḥr al-Rūm is left out where no spot keeps it off the lines (only the eastern tip of the sea shows there); several spots are tried in turn, and if none is clear the name is left out rather than put on the land */
-  if(o.farAt && o.farDx) item.farDx = o.farDx;
+  if(o.farAt && o.farDx) { item.farDx = o.farDx; item.farN = o.farN || 99; }
   if(o.strict) item.strict = o.strict;
   if(o.sureFar) item.sureFar = true;   /* Version 534: with farAt, still shown when every far spot crosses a line (the Nile is lettered at every zoom, Version 432) */
   if(o.cls && /\bsea\b/.test(o.cls) && !/small/.test(o.cls)) item.sea = true;   /* shown only where it crosses no outline */
@@ -106,8 +106,8 @@ function buildOverlay(){
   /* Version 431: the names of the four rivers of Muslim 2839 stand out (larger, bolder, deeper blue, shown sooner, placed first); the other river names stay as they were */
   const FOUR_LBL = {'al-Nīl · Nile':0.4, 'al-Furāt · Euphrates':0.5, 'Sayḥān · Seyhan':1.0, 'Jayḥān · Ceyhan':1.0, 'al-Nīl al-Azraq · Blue Nile':0.6, 'al-Nīl al-Abyaḍ · White Nile':0.6};
   /* Version 534: zoomed out, the Nile's name ran over Sinai and the Red Sea; it now looks first for a clear place on the land beside the river (the desert west of it in Sudan and Egypt, then the Nubian Desert) */
-  const NILE_FAR = [[30.0,19.7],[32.2,16.4],[31.9,22.6],[31.6,24.9],[31.4,14.2],[30.0,11.6]];   /* the name ends here, on the river's west bank (farDx: its own length) */
-  RIVER_LBL.forEach(s=>{ const f = FOUR_LBL[s[0]]; addLabel('base', [[s[0]]], [s[1],s[2]], f !== undefined ? {cls:'sea small four', minK:f, pri:12, noClean:/Sayḥān|Jayḥān/.test(s[0]), farAt: s[0] === 'al-Nīl · Nile' ? NILE_FAR : undefined, farDx:-106, sureFar:true} : {cls:'sea small', minK:s[3]||1.2, pri:22}); });
+  const NILE_FAR = [[30.0,19.7],[32.2,16.4],[31.9,22.6],[31.6,24.9],[31.4,14.2],[30.0,11.6],[24.7,16.7],[24.6,20.4],[25.2,22.4],[24.0,24.6],[33.4,20.7],[31.4,27.3]];   /* the name ends here, on the river's west bank (farDx: its own length) */
+  RIVER_LBL.forEach(s=>{ const f = FOUR_LBL[s[0]]; addLabel('base', [[s[0]]], [s[1],s[2]], f !== undefined ? {cls:'sea small four', minK:f, pri:12, noClean:/Sayḥān|Jayḥān/.test(s[0]), farAt: s[0] === 'al-Nīl · Nile' ? NILE_FAR : undefined, farDx:-106, farN:6 /* Version 535: the last six are Version 533's own spots, the name centred on them: on a phone's narrow map the title can take the west bank, and the Nile must keep its name (Version 432) */, sureFar:true} : {cls:'sea small', minK:s[3]||1.2, pri:22}); });
   /* Version 534: other rivers' names laid along their own course, as on a printed map (src/new_names.js) */
   RIVER_ALONG.forEach(s=>addLabel('base', [[s[0]]], [s[1],s[2]], {cls:'sea small along', minK:s[3], pri:23, rot:s[4] || 0.1, dx:s[5], dy:s[6]}));
   /* Version 432: all four rivers lettered at every zoom (Nawaz: "All four of the rivers must have exclusive lettering"); zoomed out, the Sayḥān and the Jayḥān,
@@ -665,8 +665,8 @@ function render(){
           /* Version 529: a slide is also kept within about 1.5 degrees on the ground (at least 12 px), so zoomed out a river's or a sea's
              name no longer lands hundreds of km away (Nawaz: "Names are all over the places on map"; the Sayḥān's over the Black Sea); small 7-8 px slides are tried first */
           .filter(nd=>Math.hypot(nd[0], nd[1]) <= Math.max(12, NUDGE_DEG * k));
-      [[px, py]].concat((far_ ? l.farV.slice(1).concat(l.av || [], [l.v]) : (l.av || [])).map(v=>[T.applyX(v[0]), T.applyY(v[1]) + l.dy])).forEach(([ax, ay])=>
-        nudges.forEach(nd=>{ const x = ax + (far_ && l.farDx ? l.farDx : l.dx) + nd[0], ny = ay - py + nd[1];
+      [[px, py]].concat((far_ ? l.farV.slice(1).concat(l.av || [], [l.v]) : (l.av || [])).map(v=>[T.applyX(v[0]), T.applyY(v[1]) + l.dy])).forEach(([ax, ay], ai)=>
+        nudges.forEach(nd=>{ const x = ax + (far_ && l.farDx && ai < l.farN ? l.farDx : l.dx) + nd[0], ny = ay - py + nd[1];
           if(withSub) cands.push({x, ny, bb:l.bbC.full, sub:true}); cands.push({x, ny, bb:l.bbC.main, sub:false}); }));
     }
     /* Version 176: the first spot clear of everything placed and of the outline's line; failing that, the first clear of everything placed (as before) */
