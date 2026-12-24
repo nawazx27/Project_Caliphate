@@ -2804,3 +2804,9 @@ Done (tools/v540_albania_trace.py, tools/v540_v1_v2_albania.py, then tools/v386_
 - Page text: V1's and V2's notes, the versions paragraph, V2's button and both search entries.
 
 Noticed, not changed: zoomed far in, the hill shading has a faint level seam near 41.3 N by Tirana, where two relief pictures meet.
+
+## Version 541: back to Version 539
+
+Asked (Nawaz): "Revert back to the previous one", right after Version 540 (Albania up to the red line). Applied directly.
+
+Done: src/body.html, src/caliph.json, src/eng_a.js and src/eng_e.js are those of Version 539 (2f90482) again, so V1 is 12.406 and V2 30.444 million km2, Albania is 39% in both (its south, to Vlore and Berat), and Albania's name is off the map again. North Macedonia whole and southern Bulgaria stay. The tools and data of Version 540 are kept for the record; do not rerun them without asking.
