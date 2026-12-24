@@ -2810,3 +2810,11 @@ Noticed, not changed: zoomed far in, the hill shading has a faint level seam nea
 Asked (Nawaz): "Revert back to the previous one", right after Version 540 (Albania up to the red line). Applied directly.
 
 Done: src/body.html, src/caliph.json, src/eng_a.js and src/eng_e.js are those of Version 539 (2f90482) again, so V1 is 12.406 and V2 30.444 million km2, Albania is 39% in both (its south, to Vlore and Berat), and Albania's name is off the map again. North Macedonia whole and southern Bulgaria stay. The tools and data of Version 540 are kept for the record; do not rerun them without asking.
+
+## Version 542: Greece's modern borders again; the larger shape is saved
+
+Asked (Nawaz): "Remember this shape and restore old Greek border. I mean the modern Greek borders." Applied directly.
+
+Saved ("the Greater Greece shape"): V1 and V2 as in Versions 539 and 541, with southern Albania, all of North Macedonia and southern Bulgaria: tools/data/v542_saved_shape_greater_greece.json holds both outlines and country lists exactly. To restore: put its shj and me9 into src/caliph.json, and take src/body.html, src/eng_a.js, src/eng_c.js and src/eng_e.js from commit 59de46b (if nothing else has changed in them since).
+
+Done: src/ is that of Version 537 (38ad389) again, the state before the Megali Idea lands. In the Balkans V1 and V2 hold Greece and Turkish Thrace, to today's borders. V1 12.316 million km2 (31 rows), V2 30.354 (77 rows). V3, V4 and V5 unchanged: they still hold all of Albania, North Macedonia and Bulgaria.
