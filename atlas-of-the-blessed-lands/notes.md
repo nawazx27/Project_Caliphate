@@ -2759,3 +2759,21 @@ Done: src/caliph.json, src/body.html, src/eng_e.js and src/eng_a.js are byte for
 Kept from Version 535: the Nile keeps its name on phones, and the short page description in the head. Kept in the repo as history, not to be rerun without asking: tools/v535_v2_bulgaria.py, tools/v536_v2_north_macedonia.py.
 
 Still open: the nesting slivers listed under Version 534 (he has not answered).
+
+## Version 538: the lands of the Megali Idea maps in V1 and V2
+
+Asked (Nawaz): he sent the Wikipedia link "Megali Idea", was told that V1 and V2 already hold nearly all of it except Northern Epirus and the land north of Greece, then sent the article's seven maps with "Add what's out in v1 and v2." (applied directly, no preview). This comes right after he took the WHOLE of Bulgaria and North Macedonia out of V2 (Version 537); only the parts the maps claim went in.
+
+What the maps claim beyond today's Greece, Turkiye and Cyprus (all of which V1 and V2 already held):
+- Map 5 (Venizelos at Paris, black area; reference/v538_venizelos_paris_claims.jpg): Northern Epirus as far as Vlore and Berat, and "Eastern Rumelia" with everything south of it in Bulgaria. Its line across Macedonia is only Greece's border of 1913.
+- Map 7 (after the First Balkan War, grey area; reference/v538_first_balkan_war_claims.png): southern Albania and a strip of North Macedonia with Bitola, Gevgelija and Dojran.
+- Map 4 (peoples, 1917): Greeks on the Bulgarian coast as far as Cape Emine, and Plovdiv: inside map 5's area. Maps 1, 2, 3 and 6: nothing beyond the above.
+
+Done (tools/v538_megali_trace.py, tools/v538_v1_v2_megali.py, then tools/v386_areas_ellipsoid.py):
+- The maps were placed by the towns they mark: map 7 is good to about 7 km, map 5 (a newspaper sketch) only to about 20 km. So whole present-day municipalities and local units with half or more of their land inside a claim were taken, and Eastern Rumelia as nine whole provinces: the north edge is the crest of the Balkan range to Cape Emine. The Zlatitsa valley (six municipalities, partly in the black area) is in whole so the line keeps to the crest. No town is cut.
+- Added: Bulgaria ~52,980 km2 (47%), Albania ~11,020 km2 (39%), North Macedonia ~2,110 km2 (8%). V1 12.316 -> 12.382 million km2 (31 -> 34 rows), V2 30.354 -> 30.420 (77 -> 80 rows). V3, V4 and V5 unchanged: they already held it all.
+- Out, as on the maps: Sofia, Varna, Skopje, Ohrid, Prilep, Strumica, Tirana, Fier. Sazan islet off Vlore is not drawn by the base map (in no version).
+- Checked: only shj and me9 changed; all claimed land inside both; nothing lost; no holes; old points changed only along the borders with Albania, North Macedonia and Bulgaria (20.0-28.0 E, 39.6-42.1 N). The unit borders were thinned to the atlas's detail (about 300 m), or the page would have grown by 1 MB.
+- Page text: V1's note, the versions paragraph (V1 now about 12.4 million km2), V2's button, note and both search entries. The note says the maps are modern political claims, not a source on the blessed lands, and that the land is there at the author's request.
+
+Still open: the nesting slivers listed under Version 534 (he has not answered).
