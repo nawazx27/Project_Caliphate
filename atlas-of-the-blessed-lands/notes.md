@@ -2818,3 +2818,10 @@ Asked (Nawaz): "Remember this shape and restore old Greek border. I mean the mod
 Saved ("the Greater Greece shape"): V1 and V2 as in Versions 539 and 541, with southern Albania, all of North Macedonia and southern Bulgaria: tools/data/v542_saved_shape_greater_greece.json holds both outlines and country lists exactly. To restore: put its shj and me9 into src/caliph.json, and take src/body.html, src/eng_a.js, src/eng_c.js and src/eng_e.js from commit 59de46b (if nothing else has changed in them since).
 
 Done: src/ is that of Version 537 (38ad389) again, the state before the Megali Idea lands. In the Balkans V1 and V2 hold Greece and Turkish Thrace, to today's borders. V1 12.316 million km2 (31 rows), V2 30.354 (77 rows). V3, V4 and V5 unchanged: they still hold all of Albania, North Macedonia and Bulgaria.
+
+## Version 543: southern Albania (Northern Epirus) in V1 and V2
+
+Asked (Nawaz): a screenshot of the Version 538 table with the row "Southern Albania (Northern Epirus)" circled, and "Add this". Applied directly, that row only.
+
+Done (tools/v543_v1_v2_northern_epirus.py, then tools/v386_areas_ellipsoid.py): Albania's part of tools/data/v538_megali_idea.geojson, the same shape as in Version 538, added to V1 (12.316 -> 12.327 million km2, 32 rows) and V2 (30.354 -> 30.365, 78 rows); 39% of Albania, about 11,020 km2. North Macedonia and Bulgaria stay out of both. V3, V4 and V5 unchanged.
+Checked: only shj and me9 changed; nothing lost; no holes; Vlore, Himare, Berat, Tepelene, Sarande, Gjirokaster, Permet, Erseke, Korce and Pogradec in; Tirana, Fier, Elbasan, Ohrid, Bitola, Skopje, Petrich and Plovdiv out. Page text and search words updated for V1 and V2. The saved Greater Greece shape (Version 542) is untouched.
