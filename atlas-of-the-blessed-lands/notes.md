@@ -2825,3 +2825,7 @@ Asked (Nawaz): a screenshot of the Version 538 table with the row "Southern Alba
 
 Done (tools/v543_v1_v2_northern_epirus.py, then tools/v386_areas_ellipsoid.py): Albania's part of tools/data/v538_megali_idea.geojson, the same shape as in Version 538, added to V1 (12.316 -> 12.327 million km2, 32 rows) and V2 (30.354 -> 30.365, 78 rows); 39% of Albania, about 11,020 km2. North Macedonia and Bulgaria stay out of both. V3, V4 and V5 unchanged.
 Checked: only shj and me9 changed; nothing lost; no holes; Vlore, Himare, Berat, Tepelene, Sarande, Gjirokaster, Permet, Erseke, Korce and Pogradec in; Tirana, Fier, Elbasan, Ohrid, Bitola, Skopje, Petrich and Plovdiv out. Page text and search words updated for V1 and V2. The saved Greater Greece shape (Version 542) is untouched.
+
+## Version 544: Greece's modern borders again
+
+Asked (Nawaz): "I revert back to modern Greece border." Applied directly: src/ is that of Version 542 (52725c6) again, so southern Albania (Version 543) is out of V1 (12.316 million km2, 31 rows) and V2 (30.354, 77 rows). V3, V4 and V5 unchanged. Southern Albania alone can be put back with tools/v543_v1_v2_northern_epirus.py and the texts of commit 83c6ade; the Greater Greece shape stays saved (Version 542).
