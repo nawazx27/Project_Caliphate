@@ -2829,3 +2829,12 @@ Checked: only shj and me9 changed; nothing lost; no holes; Vlore, Himare, Berat,
 ## Version 544: Greece's modern borders again
 
 Asked (Nawaz): "I revert back to modern Greece border." Applied directly: src/ is that of Version 542 (52725c6) again, so southern Albania (Version 543) is out of V1 (12.316 million km2, 31 rows) and V2 (30.354, 77 rows). V3, V4 and V5 unchanged. Southern Albania alone can be put back with tools/v543_v1_v2_northern_epirus.py and the texts of commit 83c6ade; the Greater Greece shape stays saved (Version 542).
+
+## Version 545: Fiji whole (the map's edge moved off 180 degrees)
+
+Asked (Nawaz), on a phone screenshot of V5 with a red line round Fiji at the map's right edge: "The caliphate land here is cut off". Applied directly.
+
+Cause: V5 already held all of Fiji, but the sheet ended at 180 degrees, which runs through Fiji. Its eastern islands (the Lau group, most of Taveuni, the tip of Vanua Levu) were drawn at the far left edge of the world, and 180 cut the islands it crosses with a straight side.
+Done: the sheet now runs from 169.3 W round to 169.3 W, i.e. to 190.7 "E" (SHEET in src/eng_b.js). That line crosses only St Lawrence Island and Antarctica, which are there at both ends. tools/v545_pacific_seam.js moved the base map's land west of it 360 degrees east and joined what 180 had cut (Fiji, Chukotka, Wrangel Island); tools/v545_pacific_outlines.py did the same for V5 and the extra islands in src/caliph.json. Both are run once.
+**From now on longitudes in geo2.json, landlo.json and src/caliph.json go up to 190.7**: a place at 175 W is stored as 185. Points are placed with P (plain Mercator), read back with invP, and shown with lon180; d3's own projection turns 181 back into -179, so do not use gp or proj for stored land. The world relief picture is drawn a second time beyond 180, only while that strip is in view. V5's opening frame reaches 182.5; on a phone V5 is wider than the smallest zoom shows, so it is centred on the whole frame (boundsT), without the space kept for the buttons.
+Checked: V5 46.106 million km2 as before, and V1 to V4 untouched; every other V5 ring the same; Fiji's islands joined; names unchanged in V1, V3, V4 and V5 at eight zooms; check.js no errors. Tonga, Samoa, Wallis and Futuna and Niue now show east of Fiji; they are not in V5.

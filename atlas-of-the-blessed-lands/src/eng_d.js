@@ -42,7 +42,7 @@ document.getElementById('zin').onclick = ()=>{ wheelTarget = null; wrapSel.trans
 document.getElementById('zout').onclick = ()=>{ wheelTarget = null; wrapSel.transition().duration(reduced?0:320).call(zoom.scaleBy, 0.5); };
 document.getElementById('zreset').onclick = ()=> goFocus(0);
 const coordsEl = document.getElementById('coords');
-svg.on('pointermove', e=>{ const ll = proj.invert(T.invert(d3.pointer(e, wrapEl))); if(!ll) return;
+svg.on('pointermove', e=>{ const ll = invP(T.invert(d3.pointer(e, wrapEl))); ll[0] = lon180(ll[0]);
   coordsEl.textContent = `${Math.abs(ll[1]).toFixed(3)}° ${ll[1]>=0?'N':'S'} · ${Math.abs(ll[0]).toFixed(3)}° ${ll[0]>=0?'E':'W'}`; });
 const legendEl = document.getElementById('legend');
 if(legendEl) legendEl.addEventListener('toggle', ()=>{ setTimeout(()=>{ measureChrome(); update(); }, 0); });

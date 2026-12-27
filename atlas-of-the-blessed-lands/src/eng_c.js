@@ -120,7 +120,7 @@ function buildOverlay(){
   HIST_LBL.forEach(s=>addLabel('histreg', [[s[0]], s[1]?[s[1],'arl','1.3em']:null], [s[2],s[3]], {cls:'hist', minK:s[4], subK:s[4]+0.5, pri:15, color:'--gold'}));
   PASSES.forEach(s=>addPoint('base', [s[1],s[2]], {sym:'pass', name:s[0], minK:s[3], anchor:s[4], cls:'small', pri:13, title:s[0]}));
   COUNTRY_LBL.forEach(c=>addLabel('modern', [[c[0]]], [c[1],c[2]], {cls:'country', minK:c[3], pri:24}));
-  WORLD_LBL.forEach(c=>addLabel('modern', [[c[0]]], [c[1],c[2]], {cls:'country', minK:c[3], pri:25}));
+  WORLD_LBL.forEach(c=>addLabel('modern', [[c[0]]], [c[1] < SHEET.w ? c[1] + 360 : c[1],c[2]], {cls:'country', minK:c[3], pri:25}));
   /* province (region) labels: smaller than the country name; zoomed far out each shows a short tag instead */
   const R = (layer, name, ar, ll, col, o) => { o = Object.assign({cls:'region', color:col, pri:2}, o||{});
     const tag = REGION_TAG[layer], mk = o.minK||0;
@@ -375,15 +375,15 @@ const GSTEPS = [0.0001,0.0002,0.0005,0.001,0.002,0.005,0.01,0.02,0.05,0.1,0.2,0.
 function updateGrat(k){
   if(!layerOn.graticule){ ovGrat.selectAll('text').remove(); ovGrat.selectAll('path.gtick').attr('d',''); return []; }
   const tl = T.invert([-OX,-OY]), br = T.invert([W+OX,H+OY]);   /* lines cover the drawn margin too */
-  const a0 = proj.invert(tl), b0 = proj.invert(br); if(!a0||!b0) return [];
-  const c = proj.invert(T.invert([W/2,H/2])); const lat0 = Math.max(-80, Math.min(80, c[1]));
+  const a0 = invP(tl), b0 = invP(br);
+  const c = invP(T.invert([W/2,H/2])); const lat0 = Math.max(-80, Math.min(80, c[1]));
   const pa = P([c[0], lat0]), pb = P([c[0]+1, lat0]); const pxDeg = (pb[0]-pa[0])*k;
   let step = 30; for(const s of GSTEPS){ if(s*pxDeg >= 96){ step = s; break; } }
   const lonMin = a0[0], lonMax = b0[0], latMax = a0[1], latMin = b0[1];
   const i0 = Math.ceil(lonMin/step), i1 = Math.floor(lonMax/step), j0 = Math.ceil(latMin/step), j1 = Math.floor(latMax/step);
   const dig = step>=1 ? 0 : Math.min(4, Math.ceil(-Math.log10(step)-1e-9));
   let d = ''; const labs = [];
-  if(i1-i0 < 80) for(let i=i0;i<=i1;i++){ if(i*step < SHEET.w || i*step > SHEET.e) continue; const lon=i*step, x=P([lon,0])[0]; d += `M${x.toFixed(4)},${(tl[1]-4).toFixed(2)}L${x.toFixed(4)},${(br[1]+4).toFixed(2)}`; labs.push({k:'x'+i, x:T.applyX(x), y:H-23, t:Math.abs(lon).toFixed(dig)+'°'+(lon<0?'W':'E'), a:'middle'}); }
+  if(i1-i0 < 80) for(let i=i0;i<=i1;i++){ if(i*step < SHEET.w || i*step > SHEET.e) continue; const lon=i*step, x=P([lon,0])[0]; d += `M${x.toFixed(4)},${(tl[1]-4).toFixed(2)}L${x.toFixed(4)},${(br[1]+4).toFixed(2)}`; labs.push({k:'x'+i, x:T.applyX(x), y:H-23, t:Math.abs(lon180(lon)).toFixed(dig)+'°'+(lon180(lon)<0?'W':'E'), a:'middle'}); }
   if(j1-j0 < 80) for(let j=j0;j<=j1;j++){ if(j*step < SHEET.s || j*step > SHEET.n) continue; const lat=j*step, y=P([0,lat])[1]; d += `M${(tl[0]-4).toFixed(2)},${y.toFixed(4)}L${(br[0]+4).toFixed(2)},${y.toFixed(4)}`; labs.push({k:'y'+j, x:23, y:T.applyY(y)+3.5, t:Math.abs(lat).toFixed(dig)+'°'+(lat<0?'S':'N'), a:'start'}); }
   gratPath.attr('d', d);
   /* degree ticks on the inner neatline (6px in from the edge) */
@@ -466,9 +466,11 @@ function drawRelief(k){
   if(RELIEF3){ const up = k * RH_W / RH_PX, g = tilesOn ? 0 : Math.max(0, Math.min(1, (up - 0.75) / 0.3)) * (up <= 3 ? 1 : Math.max(0.5, 1 - 0.3*Math.log2(up/3)));   /* from about its own size upwards; softer once each of its pixels covers three on screen */
     if(g > 0 && !reliefHeartSet){ reliefHeartSet = true; reliefHeart.attr('href', RELIEF3); }
     reliefHeart.style('display', g > 0 ? null : 'none').style('opacity', g < 1 ? `calc(var(--rhd-op) * ${g.toFixed(2)})` : null); }
+  /* Version 545: the strip beyond 180 */
+  { const on = T.invertX(W + OX) > w1[0]; if(on && !reliefWorld2.attr('href')) reliefWorld2.attr('href', RELIEF2); reliefWorld2.style('display', on ? null : 'none'); }
   { const up = k * RELIEFW_W / RELIEFW_PX, f = k > 30 ? 0.25 : up <= 1.25 ? 1 : Math.max(0.45, 1 - 0.32*Math.log2(up/1.25));
-    reliefWorld.style('opacity', f < 1 ? `calc(var(--relief-op) * ${f.toFixed(2)})` : null)
-      .style('image-rendering', (up >= 0.56 && up < 1) ? 'pixelated' : null); }
+    [reliefWorld, reliefWorld2].forEach(im=>im.style('opacity', f < 1 ? `calc(var(--relief-op) * ${f.toFixed(2)})` : null)
+      .style('image-rendering', (up >= 0.56 && up < 1) ? 'pixelated' : null)); }
 }
 /* Version 534: each river and lake from its simpler copy below k 1.5, the full one from there on; ranks below the zoom's are left out */
 function waterLOD(k){
@@ -708,7 +710,7 @@ function flash(ll){
   const me = flashPt; setTimeout(()=>{ if(flashPt===me){ me.g.remove(); flashPt = null; } }, 4200);
 }
 function updateScale(){
-  const c = proj.invert(T.invert([W/2, H/2])); if(!c) return;
+  const c = invP(T.invert([W/2, H/2]));
   const lat = Math.max(-80, Math.min(80, c[1]));
   const a = P([c[0], lat]), b = P([c[0]+1, lat]);
   const pxPerKm = (b[0]-a[0]) * T.k / (111.32 * Math.cos(lat*Math.PI/180));
@@ -747,7 +749,9 @@ function boundsT(b, w, h, pad, wide, fitH){
   const s = safeInsets(w, h), fw = w - s.l - s.r, fh = h - s.t - s.b;
   const fit = (fitH && h > w*1.15) ? fh/dy : Math.min(fw/dx, fh/dy);
   const k = Math.max(wide ? zoom.scaleExtent()[0] : coverK, fit * (pad||0.92));
-  let tx = s.l + fw/2 - k*(p0[0]+dx/2), ty = s.t + fh/2 - k*(p0[1]+dy/2);
+  /* Version 545: a box wider than the clear part even at the smallest zoom (V5 on a phone) is centred on the whole frame, so neither end loses more than the other */
+  const over = !fitH && k*dx > fw;
+  let tx = (over ? w/2 : s.l + fw/2) - k*(p0[0]+dx/2), ty = s.t + fh/2 - k*(p0[1]+dy/2);
   /* keep the view on the sheet: d3's zoom.transform does not apply the translate limits by itself */
   const s0 = SHEET_NW(), s1 = SHEET_SE();
   if((s1[0]-s0[0])*k >= w) tx = Math.min(-s0[0]*k, Math.max(w - s1[0]*k, tx));

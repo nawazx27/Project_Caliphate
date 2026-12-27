@@ -58,7 +58,8 @@ const landLodJ = (() => {
   const d3n = require('./node_modules/d3'), tj = require('./node_modules/topojson-client'), g = baseMap('geo2.json');
   const src = R('src/eng_b.js'), grab = (a, b) => src.slice(src.indexOf(a), src.indexOf(b));
   const simplifyD = new Function(grab('function parseD(', 'function clipRing(') + grab('function simplifyD(', '/* used below k') + 'return simplifyD;')();
-  const proj = d3n.geoMercator().fitSize([1000,1000], {type:"MultiPoint", coordinates:[[27,9],[61,41]]});
+  const proj0 = d3n.geoMercator().fitSize([1000,1000], {type:"MultiPoint", coordinates:[[27,9],[61,41]]});
+  const PX0 = proj0([0, 0])[0], PXK = proj0([1, 0])[0] - PX0, proj = ll => [PX0 + ll[0]*PXK, proj0([0, ll[1]])[1]];   /* Version 545: as in src/eng_b.js, plain past 180 */
   const t = g.transform, sx = t ? t.scale[0] : 1, sy = t ? t.scale[1] : 1, tx = t ? t.translate[0] : 0, ty = t ? t.translate[1] : 0;
   const geoP = {type:'Topology', objects:g.objects, arcs:g.arcs.map(arc => { let x = 0, y = 0;
     return arc.map(p => { if(t){ x += p[0]; y += p[1]; } else { x = p[0]; y = p[1]; } return proj([x*sx + tx, y*sy + ty]); }); })};

@@ -1,9 +1,13 @@
 /* ================= v4 engine, part B: projection, scaffold, regions ================= */
 const proj = d3.geoMercator().fitSize([1000,1000], {type:"MultiPoint", coordinates:[[27,9],[61,41]]});
-const P = ll => proj(ll);
+/* Version 545: the sheet's edge lies in the empty Pacific at 169.3 W (190.7 E), not at 180, which runs through Fiji. Land beyond 180 is stored with longitudes up
+   to 190.7 (tools/v545_pacific_seam.js), so points are placed with the plain Mercator formula: d3's own turns 181 back into -179 */
+const PX0 = proj([0, 0]), PXK = proj([1, 0])[0] - PX0[0], R2D = 180/Math.PI;
+const P = ll => { const q = proj([0, ll[1]]); return [PX0[0] + ll[0]*PXK, q[1]]; };
+const invP = p => { const q = proj.invert([PX0[0], p[1]]); return [(p[0] - PX0[0])/PXK, q[1]]; }, lon180 = l => l > 180 ? l - 360 : l;
 const gp = d3.geoPath(proj);
 /* the map sheet: everything the base map covers */
-const SHEET = {w:-180, s:-85, e:180, n:85};   /* Version 65: the whole Earth (Mercator is cut at 85° N and S, as web maps are) */
+const SHEET = {w:-169.3, s:-85, e:190.7, n:85};   /* Version 65: the whole Earth (Mercator is cut at 85° N and S, as web maps are) */
 const SHEET_NW = () => P([SHEET.w, SHEET.n]), SHEET_SE = () => P([SHEET.e, SHEET.s]);
 /* the shaded relief covers the old sheet of Versions 12–64: the Atlantic to Burma, the Cape of Good Hope to the Baltic */
 const RELIEF_BOX = {w:-30, s:-36.5, e:104, n:60};
@@ -15,12 +19,13 @@ const circleRing = (c, km) => d3.geoCircle().center(c).radius(km/111.32).precisi
 /* The base map (coasts, borders, rivers, lakes, deserts) is projected once, arc by arc, and then drawn as flat lines.
    Drawing it straight from longitude and latitude projected every shared border twice and ran the globe-curve and
    clipping steps on every point; the lines that come out are the same. */
-const geoP = (()=>{ const t = geo.transform, sx = t ? t.scale[0] : 1, sy = t ? t.scale[1] : 1, tx = t ? t.translate[0] : 0, ty = t ? t.translate[1] : 0;
+const projTopo = geo => { const t = geo.transform, sx = t ? t.scale[0] : 1, sy = t ? t.scale[1] : 1, tx = t ? t.translate[0] : 0, ty = t ? t.translate[1] : 0;
   return {type:'Topology', objects:geo.objects, arcs:geo.arcs.map(arc=>{ let x = 0, y = 0;
-    return arc.map(p=>{ if(t){ x += p[0]; y += p[1]; } else { x = p[0]; y = p[1]; } return proj([x*sx + tx, y*sy + ty]); }); })}; })();
+    return arc.map(p=>{ if(t){ x += p[0]; y += p[1]; } else { x = p[0]; y = p[1]; } return P([x*sx + tx, y*sy + ty]); }); })}; };
+const geoP = projTopo(geo), geoLoP = projTopo(geoLo);
 const gpP = d3.geoPath();   /* for shapes already projected */
 /* Version 534: Natural Earth draws the leased ground of the Baikonur launch site as if it were a country (a ring in the middle of Kazakhstan); it is Kazakhstan's land, so no border is drawn round it */
-[geoP, geoLo].forEach(t=>t.objects.countries.geometries.forEach(g=>{ if(g.properties.n === 'Baikonur') g.properties.n = 'Kazakhstan'; }));
+[geoP, geoLoP].forEach(t=>t.objects.countries.geometries.forEach(g=>{ if(g.properties.n === 'Baikonur') g.properties.n = 'Kazakhstan'; }));
 const realBorder = (a, b) => a !== b && a.properties.n !== b.properties.n;
 const countries = topojson.feature(geoP, geoP.objects.countries);
 /* Version 528: the full land outline (the merged countries and its path) is made the first time it is needed (zoomed in, or the detail maps), not at opening */
@@ -31,8 +36,8 @@ const borders = topojson.mesh(geoP, geoP.objects.countries, realBorder);
 const deserts = topojson.feature(geoP, geoP.objects.deserts);
 const disputed = topojson.feature(geoP, geoP.objects.disputed);
 let landPSet = false;   /* Version 528: the detail maps' full land outline (landP) is written the first time they are drawn (src/eng_d.js), not at opening */
-const landLo = topojson.merge(geoLo, geoLo.objects.countries.geometries);
-const bordersLo = topojson.mesh(geoLo, geoLo.objects.countries, realBorder);
+const landLo = topojson.merge(geoLoP, geoLoP.objects.countries.geometries);
+const bordersLo = topojson.mesh(geoLoP, geoLoP.objects.countries, realBorder);
 
 /* ---------------- main map scaffold ---------------- */
 const svg = d3.select('#map');
@@ -46,7 +51,7 @@ const sdefs = svg.append('defs');
 const EXTRA_LAND_D = CALIPH.extraLand ? CALIPH.extraLand.polys.map(poly=>poly.map(rg=>ringD(rg)).join('')).join('') : '';
 const landMP = sdefs.append('path').attr('id','landMP').attr('d', '');   /* Version 528: filled by the first redraw at the level of detail for its zoom (landLv starts at -1), so opening does not hand the browser the full outline first */
 sdefs.append('clipPath').attr('id','landclip').append('use').attr('href','#landMP');
-sdefs.append('path').attr('id','landLoP').attr('d', gp(landLo));
+sdefs.append('path').attr('id','landLoP').attr('d', gpP(landLo));
 sdefs.append('clipPath').attr('id','arabclip').append('path').attr('d', gpP(arabLand));
 svg.append('rect').attr('width','100%').attr('height','100%').attr('fill','var(--sea)');
 /* Version 227: engraved sea, fine horizontal rules as in printed book maps */
@@ -71,6 +76,8 @@ const gRelief = world.append('g').attr('data-layer','relief');
    neutral inside the old sheet, so the two meet without a seam */
 const w0 = P([-180, 85]), w1 = P([180, -85]), RELIEFW_W = w1[0]-w0[0], RELIEFW_PX = 2700;
 const reliefWorld = gRelief.append('image').attr('class','relief').attr('x', w0[0]).attr('y', w0[1]).attr('width', w1[0]-w0[0]).attr('height', w1[1]-w0[1]).attr('preserveAspectRatio','none');
+/* Version 545: the same picture once more, a world's width to the east, for the strip beyond 180; drawn only while that strip is in view */
+const reliefWorld2 = gRelief.append('image').attr('class','relief').attr('x', w1[0]).attr('y', w0[1]).attr('width', w1[0]-w0[0]).attr('height', w1[1]-w0[1]).attr('preserveAspectRatio','none').style('display','none');
 /* Version 228: the world relief is decoded after the page has opened (about 0.1-0.2 s of work at start-up otherwise) */
 { const setW = ()=>reliefWorld.attr('href', RELIEF2); if(window.requestIdleCallback) requestIdleCallback(setW, {timeout:2500}); else setTimeout(setW, 1200); }
 const RELIEF_W = r1[0]-r0[0], RELIEF_PX = 2680;   /* the relief picture is 2680 pixels wide and covers the old sheet */
@@ -92,8 +99,8 @@ world.append('g').attr('data-layer','desert').selectAll('path').data(deserts.fea
 const gCountries = world.append('g').attr('data-layer','modern');
 /* Version 528: the countries are never painted, only clicked (.country in style.css), so their click areas come from the simple copy
    (landlo.json); the full-detail shapes would make every redraw walk the whole world's borders for nothing */
-const COUNTRY_LO = new Map(topojson.feature(geoLo, geoLo.objects.countries).features.map(f=>[f.id + '|' + f.properties.n, f]));
-gCountries.selectAll('path').data(countries.features).join('path').attr('class','country').attr('d', d=>{ const lo = COUNTRY_LO.get(d.id + '|' + d.properties.n); return (lo && lo.geometry && gp(lo)) || gpP(d); })
+const COUNTRY_LO = new Map(topojson.feature(geoLoP, geoLoP.objects.countries).features.map(f=>[f.id + '|' + f.properties.n, f]));
+gCountries.selectAll('path').data(countries.features).join('path').attr('class','country').attr('d', d=>{ const lo = COUNTRY_LO.get(d.id + '|' + d.properties.n); return (lo && lo.geometry && gpP(lo)) || gpP(d); })
   .on('click', (e,d)=>{ e.stopPropagation(); showInfo('modern', d.properties.n); markSel(null); openSheet('infocard'); })
   .append('title').text(d=>d.properties.n);
 /* Version 534: the rivers. Natural Earth's rivers, whole (src/water.json, tools/v534_rivers_lakes.py), in groups by rank: the great rivers and the next
@@ -105,7 +112,6 @@ const FOUR_R = JSON.parse(document.getElementById('fourrivers').textContent);
 const TRACED_R = JSON.parse(document.getElementById('tracedrivers').textContent);
 const WATER = JSON.parse(document.getElementById('water').textContent);
 /* the same drawing as lineD and ringD, straight from the Mercator formula (these are the longest lines on the page) */
-const PX0 = P([0, 0]), PXK = P([1, 0])[0] - PX0[0], R2D = 180/Math.PI;
 const fastD = pts => { let d = ''; for(const p of unpackRings(pts)) d += (d ? 'L' : 'M') + Math.round((PX0[0] + p[0]*PXK)*100)/100 + ',' + Math.round((PX0[1] - Math.log(Math.tan(Math.PI/4 + p[1]*Math.PI/360))*R2D*PXK)*100)/100; return d; };
 const linesD = parts => parts.map(fastD).join(''), ringsD = rings => rings.map(r=>fastD(r) + 'Z').join('');
 const RIV_K = [0, 0.75, 1.5];   /* the zoom each rank is drawn from */
@@ -130,7 +136,7 @@ const lakeRings = world.append('g').attr('clip-path','url(#lakeclip)');
 const gGrat = world.append('g').attr('data-layer','graticule').style('pointer-events','none');
 const gratPath = gGrat.append('path').attr('class','grat');
 /* borders: a simplified line at small scales, the full line close in (swapped in render) */
-const BORD = {full: gpP(borders), lo: gp(bordersLo), cur: null, els: null};
+const BORD = {full: gpP(borders), lo: gpP(bordersLo), cur: null, els: null};
 { const gb = world.append('g').attr('data-layer','modern'); BORD.els = [gb.append('path').attr('class','mborder-halo'), gb.append('path').attr('class','mborder')]; }
 /* Close in, the browser pays for a long dashed line along its whole length, even the part far off screen: the border
    mesh alone took seconds per frame at the scale of the ḥarams. So above zoom 4 the borders and the outlines are
