@@ -2876,3 +2876,14 @@ To undo: restore src/ from Version 548 (1c80d34).
 
 Asked (Nawaz): a phone screenshot of the Version 547 message (its picture of V1 and its three zips), and "Revert back to this". Applied directly: src/ is that of Version 547 (bc09a21) again, so Versions 548 and 549 are undone in both versions. V1 12.374 million km2 (34 rows: 55% of Albania, 92% of North Macedonia, 17% of Bulgaria), V2 30.365 (78 rows: southern Albania only, no North Macedonia or Bulgaria). V3, V4 and V5 unchanged.
 To bring back what was undone: src/ of commit 59903d2 (Version 549: southern Bulgaria and North Macedonia whole in V1 and V2) or 1c80d34 (Version 548).
+
+## Version 551 (2026-12-29): "Nature restored", a layer of V1
+
+Nawaz: "Restoring to the level where all of human damage is restored" ("is reversed"), then, after the preview pictures, "Add the layer to V1".
+
+A button beside "Clean map" (on a phone "Nature", right after V5), shown only with V1; also a row in Layers, a search entry and #nature-restored. Off by default. Ticked in Layers under another version it switches to V1. The presets (Everything too) leave it off.
+What it does: lays the green cover over V1 (clipped to V1's outline), draws the marshes, swaps the lakes for a copy without the reservoirs and with the shrunken lakes at full size and Hula, Amik and Karla back, hides the names of the man-made lakes and the coloured fills of the regions and deserts, and names the lost animals (dagger = extinct) from k 0.4. Clean map hides those names.
+Made by tools/v551_nature.py from data fetched by tools/v551_nature_data/ (ERA5 1990-2019, ESA WorldCover 2021, JRC surface water 1984-2021, Copernicus DEM; not kept in the repository, about 700 MB). Shares of V1: forest 6%, open woodland and savanna 21%, grass 16%, desert shrubs 18%, desert 37%, marsh and floodplain about 1%.
+Corrected against the preview pictures: Hirfanli and Gotvand (dam lakes) had been drawn as natural water, and Turkana's tip, Nazik, Marmara, Anzali, Lake No, Terkos and half of Burdur had been lost; the lakes are now sorted by name (91 left out, 36 kept). The Great Bitter Lake, filled by the Suez Canal, is left out as well.
+Limits: my own cut-offs, coarse rain data; Lake Copais left out (its shore cannot be read from the DEM); the four older posters are not redrawn.
+Checked: no outline changed; with the layer off the map is the same as Version 550's point for point (only the button is new); drawing cost the same on and off.

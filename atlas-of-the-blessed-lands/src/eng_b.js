@@ -116,7 +116,15 @@ const fastD = pts => { let d = ''; for(const p of unpackRings(pts)) d += (d ? 'L
 const linesD = parts => parts.map(fastD).join(''), ringsD = rings => rings.map(r=>fastD(r) + 'Z').join('');
 const RIV_K = [0, 0.75, 1.5];   /* the zoom each rank is drawn from */
 const WPATH = [];   /* {el, lo, full, minK}: every water path, its two copies made when first needed (waterLOD in src/eng_c.js) */
-const waterPath = (g, cls, lo, full, minK) => { const el = g.append('path').attr('class', cls); WPATH.push({el, lo, full, minK: minK || 0, d:[null, null], lv:-1}); return el; };
+const waterPath = (g, cls, lo, full, minK) => { const el = g.append('path').attr('class', cls); WPATH.push({el, lo, full, minK: minK || 0, d:[null, null], lv:-1, lake:/\blake/.test(cls) || !cls}); return el; };
+/* Version 551: "Nature restored", a layer of V1 (Nawaz): V1 as if every human damage were undone. The green cover is one picture beside the page
+   (relief/nature.webp), fetched the first time the layer is switched on and clipped to V1; the marshes, and the lakes at full size, are shapes; the
+   reservoirs are left out of the lakes (WATER.lakes) while it shows */
+let NATURE_ON = false; const NATURE = JSON.parse(document.getElementById('nature').textContent), NAT_OFF = [new Set(NATURE.offLo), new Set(NATURE.off)];
+const gNature = world.append('g').attr('class','nature').attr('data-layer','earthOn').style('display','none');
+const n0 = P([NATURE.box[0], NATURE.box[3]]), n1 = P([NATURE.box[2], NATURE.box[1]]);
+const natureImg = gNature.append('g').attr('clip-path','url(#caliphxclip)').append('image').attr('class','naturecover').attr('x', n0[0]).attr('y', n0[1]).attr('width', n1[0]-n0[0]).attr('height', n1[1]-n0[1]).attr('preserveAspectRatio','none');
+waterPath(gNature, 'marsh', ()=>ringsD(NATURE.marsh), ()=>ringsD(NATURE.marsh));
 { const gR = world.append('g'); WATER.rivers.slice().sort((a, b)=>b.z - a.z).forEach(b=>waterPath(gR, 'river' + (b.c ? ' ' + b.c : b.z ? ' minor' : ''), ()=>linesD(b.lo), ()=>linesD(b.parts), RIV_K[b.z]));
   const gF = world.append('g'); TRACED_R.filter(r=>!r.area).forEach(r=>waterPath(gF, 'river ' + (r.cls || 'minor'), ()=>linesD(r.lo), ()=>linesD(r.parts), r.cls ? 0 : RIV_K[1]).attr('data-river', r.k).append('title').text(r.n));
   FOUR_R.forEach(r=>waterPath(gF, 'river major four', ()=>linesD(r.lo), ()=>linesD(r.parts)).attr('data-river', r.k).append('title').text(r.n + ' · one of the four rivers of Muslim 2839')); }
@@ -127,7 +135,7 @@ const gFill = world.append('g').attr('clip-path','url(#landclip)');
 waterPath(world, 'oldsea', ()=>ringsD(WATER.seasLo), ()=>ringsD(WATER.seas));
 TRACED_R.filter(r=>r.area && !r.lake).forEach(r=>waterPath(world, 'oldsea', ()=>ringsD(r.lo), ()=>ringsD(r.parts)).attr('data-river', r.k).append('title').text(r.n));
 /* today's lakes and reservoirs, from OpenStreetMap where the versions reach (Version 534) with the Aral as it is today (Version 533, tools/v533_aral_current.py), from Natural Earth elsewhere */
-const ARAL_R = TRACED_R.filter(r=>r.lake).flatMap(r=>r.polys.flat()), lakeLo = ()=>ringsD(WATER.lakesLo.concat(ARAL_R)), lakeFull = ()=>ringsD(WATER.lakes.concat(ARAL_R));
+const ARAL_R = TRACED_R.filter(r=>r.lake).flatMap(r=>r.polys.flat()), lakesNow = (L, lv)=>ringsD((NATURE_ON ? L.filter((r, i)=>!NAT_OFF[lv].has(i)).concat(NATURE.lakes) : L).concat(ARAL_R)), lakeLo = ()=>lakesNow(WATER.lakesLo, 0), lakeFull = ()=>lakesNow(WATER.lakes, 1);
 waterPath(world.append('g'), 'lake', lakeLo, lakeFull);
 /* lakes ringed inside their shores like the seas (an engraved water line just within the shore) */
 const lakeRings = world.append('g').attr('clip-path','url(#lakeclip)');

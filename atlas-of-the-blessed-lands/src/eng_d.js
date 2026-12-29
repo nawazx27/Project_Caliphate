@@ -119,10 +119,10 @@ function goLimit(id){
 const layersEl = document.getElementById('layers');
 const presetEl = document.getElementById('presets');
 function setPresetChip(id){ presetEl.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.p===id)); }
-function setLayer(id, on, keepPreset){ layerOn[id] = on; const cb = document.getElementById('ly-'+id); if(cb) cb.checked = on; if(!keepPreset){ setPresetChip(null); if(TIER && !TIER_KEEP){ TIER = null; syncTierBtns(); } } applyLayers(); }
+function setLayer(id, on, keepPreset){ layerOn[id] = on; if(id === 'earth' && on){ if(!layerOn.caliphx){ layerOn.caliphx = true; const cx = document.getElementById('ly-caliphx'); if(cx) cx.checked = true; } if(XV !== 'shj') setXV('shj'); }   /* Version 551: it is a layer of V1 */ const cb = document.getElementById('ly-'+id); if(cb) cb.checked = on; if(!keepPreset){ setPresetChip(null); if(TIER && !TIER_KEEP){ TIER = null; syncTierBtns(); } } applyLayers(); }
 function applyPreset(id){
   const p = PRESETS.find(x=>x.id===id); if(!p) return;
-  LAYER_IDS.forEach(l=>{ if(p.keep && p.keep.includes(l)) return; layerOn[l] = p.all ? true : p.on.includes(l); const cb = document.getElementById('ly-'+l); if(cb) cb.checked = layerOn[l]; });
+  LAYER_IDS.forEach(l=>{ if(p.keep && p.keep.includes(l)) return; layerOn[l] = p.all ? l !== 'earth' : p.on.includes(l); const cb = document.getElementById('ly-'+l); if(cb) cb.checked = layerOn[l]; });
   TIER = null; syncTierBtns();
   applyLayers(); setPresetChip(id);
   const after = ()=>{ if(p.b){ go(p.b); showInfo('caliph'); markSel(null); } };

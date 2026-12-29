@@ -48,6 +48,11 @@ const orient = P => P.flatMap(poly => poly.map((r, i) => (areaS(r) > 0) === (i =
 const waterD = JSON.parse(R('src/water.json')), loRings = rs => rs.filter(r => rsize(r) > 0.12).map(r => rdp(r, LO_EPS)).filter(r => r.length > 3);
 const lakeR = orient(waterD.lakes.flatMap(l => l.polys)), seasR = orient(waterD.seasonal);
 const waterJ = JSON.stringify(pack({rivers: waterD.rivers.map(b => ({z: b.z, c: b.c, parts: b.parts, lo: b.z < 2 ? loLines(b.parts) : []})), lakes: lakeR, lakesLo: loRings(lakeR), seas: seasR, seasLo: loRings(seasR)})).replace(/</g, '\\u003c');
+/* Version 551: "Nature restored" (tools/v551_nature.py): which of today's lake shores are left out while it shows (reservoirs, and lakes then drawn at full size) */
+const natureD = JSON.parse(R('src/nature.json')), inRing = (x, y, r) => { let f = false; for(let i = 0, j = r.length-1; i < r.length; j = i++) if((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0]-r[i][0])*(y-r[i][1])/(r[j][1]-r[i][1]) + r[i][0]) f = !f; return f; };
+const natOff = (() => { const hit = new Set(), all = new Set(); let i = 0; waterD.lakes.forEach(l => l.polys.forEach(p => { if(natureD.off.some((q, n) => inRing(q[0], q[1], p[0]) && (hit.add(n), true))) p.forEach((r, j) => all.add(i + j)); i += p.length; }));
+  if(hit.size !== natureD.off.length) throw new Error('nature.json: a lake to leave out was not found'); return all; })();
+const natureJ = JSON.stringify(pack({box: natureD.box, share: natureD.share, lakes: orient(natureD.lakes), marsh: orient(natureD.marsh), off: [...natOff], offLo: lakeR.map((r, i) => [r, natOff.has(i)]).filter(q => rsize(q[0]) > 0.12 && rdp(q[0], LO_EPS).length > 3).map((q, i) => q[1] ? i : -1).filter(i => i >= 0)})).replace(/</g, '\\u003c');
 const fourRiversJ = JSON.stringify(pack(withLo(JSON.parse(R('src/four_rivers.json')).rivers))).replace(/</g, '\\u003c');   /* Version 430: the four rivers of Muslim 2839 traced end to end (tools/v430_trace_rivers.py) */
 const tracedRiversJ = JSON.stringify(pack(withLo(JSON.parse(R('src/traced_rivers.json')).rivers))).replace(/</g, '\\u003c');   /* Version 512: other rivers traced end to end (the Aras, tools/v512_trace_aras.py; Version 534: the Tigris and the rivers of al-Shām, Iraq and western Iran) */
 const reliefTilesJ = JSON.stringify(JSON.parse(R('src/relief_tiles.json')));   /* Version 534: which sharp relief pictures there are in relief/ */
@@ -108,6 +113,7 @@ ${R('src/body.html')}
 <script type="application/json" id="fourrivers">${fourRiversJ}</script>
 <script type="application/json" id="tracedrivers">${tracedRiversJ}</script>
 <script type="application/json" id="water">${waterJ}</script>
+<script type="application/json" id="nature">${natureJ}</script>
 <script type="application/json" id="relieftiles">${reliefTilesJ}</script>
 <script type="application/json" id="nat">${natJ}</script>
 <script type="application/json" id="landlod">${landLodJ}</script>

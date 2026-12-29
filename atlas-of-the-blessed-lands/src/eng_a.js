@@ -51,7 +51,8 @@ const LAYERS = [
     {id:"caliph", name:"One outline around the best lands", sub:"A caliphate as a thought experiment · my synthesis", color:"--ink", cert:"uncertain", on:false, info:"caliph"},
     {id:"caliphx", name:"The core caliphate", sub:"the version chosen with the switch · the author’s specification, not from the sources", color:"--xcal", cert:"uncertain", on:false, info:"caliphx"},
     {id:"natb", name:"Natural line", sub:"The line of seas, deserts and mountain crests, drawn over any version; chokepoints and passes · the author’s design", color:"--natb", cert:"approx", on:false, info:"natb"},
-    {id:"intl", name:"Internal lines", sub:"The Taurus divide; the Nile, Tigris and Euphrates; the Red Sea as the axis · the author’s design", color:"--natb", cert:"approx", on:false, info:"intl"}
+    {id:"intl", name:"Internal lines", sub:"The Taurus divide; the Nile, Tigris and Euphrates; the Red Sea as the axis · the author’s design", color:"--natb", cert:"approx", on:false, info:"intl"},
+    {id:"earth", name:"Nature restored (V1)", sub:"V1 as if all human damage were reversed: no farms, towns or dams · a what-if picture, not from the sources", color:"--earth", cert:"approx", on:false, info:"earth"}
   ]},
   {g:"Land", items:[
     {id:"relief", name:"Relief shading", sub:"Mountains and escarpments", color:"--muted", cert:"firm", on:true, info:null},
@@ -84,7 +85,7 @@ const PRESETS = [
   {id:"status", n:"Sacred status", tip:"Only the numbered discs and the sacred places", on:BASE_LAYERS.concat(STAT_LAYERS, ["haram","aqsa","miqat","muq","tuwa","sites","links"])},
   {id:"roads", n:"Roads", tip:"Caravan and Hajj roads", on:BASE_LAYERS.concat(["trade","hajj","haram","aqsa","saba"])},
   {id:"caliph", n:"Caliphate outline", tip:"The best-lands outline (my synthesis) inside the core caliphate (the author’s specification)", on:BASE_LAYERS.concat(STAT_LAYERS, ["histreg","caliph","caliphx","sham","filastin","hijaz","yemen","haram","aqsa","tuwa"]), b:[[7.5,-12.0],[80.5,45.8]], keep:["natb","intl"]},
-  {id:"everything", n:"Everything", tip:"Every layer at once", all:true}
+  {id:"everything", n:"Everything", tip:"Every layer at once, except Nature restored", all:true}
 ];
 
 /* ---------------- labels data ---------------- */
