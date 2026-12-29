@@ -2844,3 +2844,12 @@ Checked: V5 46.106 million km2 as before, and V1 to V4 untouched; every other V5
 Asked (Nawaz): the Version 538 table with the row "Southern Albania (Northern Epirus)" circled once more, and "Add this again". Applied directly, that row only.
 
 Done: tools/v543_v1_v2_northern_epirus.py run again, then tools/v386_areas_ellipsoid.py; the texts of commit 83c6ade put back in src/body.html and src/eng_e.js. V1 and V2 are the same as in Version 543 (39% of Albania, about 11,020 km2): V1 12.327 million km2 (32 rows), V2 30.365 (78 rows). North Macedonia and Bulgaria stay out of both. V3, V4, V5 and the map edge of Version 545 unchanged. The saved Greater Greece shape (Version 542) is untouched.
+
+## Version 547: the "Megali Greece" map in V1
+
+Asked (Nawaz): a map titled "Megali Greece" (signed Albanoi Mapping, an imagined history) with "Preview v1"; after the preview: "Push". Applied to V1 only, as previewed; V2 was offered and not asked for.
+
+Done (tools/v547_megali_greece_trace.py, tools/v547_v1_megali_greece.py, then tools/v386_areas_ellipsoid.py): the map (reference/v547_megali_greece_map.jpg) was fitted to the real coasts (half the coast within 1.1 pixels, about 2.4 km). Everything it colours in Greece, Turkiye and Cyprus was in V1 already. New: whole present-day local units with half or more of their land in the coloured area: Albania 39% -> 55% (to Lushnje, Elbasan, Librazhd), North Macedonia 92% (all but the north-eastern corner with Kriva Palanka and Delcevo, and a strip along the north-west), Bulgaria 17% (Petrich, Sandanski, Bansko, Smolyan, Svilengrad, Elhovo, Tsarevo). Thin notches (under about 8 km) of the previewed line were filled and one finger of 23 km2 dropped. V1 12.327 -> 12.374 million km2 (34 rows). V2, V3, V4 and V5 unchanged.
+V1 now holds about 46,700 km2 in the Balkans that V2 does not (V3 to V5 hold it).
+Checked: nothing lost, no new holes, all rings valid, all inside V3; Skopje, Tetovo, Kumanovo, Ohrid, Bitola, Debar, Elbasan, Fier, Smolyan, Svilengrad, Tsarevo in; Tirana, Durres, Sofia, Plovdiv, Burgas, Kriva Palanka, Kardzhali, Haskovo out.
+To undo: restore src/ from Version 546 (0eb051d).
