@@ -2871,3 +2871,8 @@ Done (tools/v549_north_macedonia_whole.py, then tools/v386_areas_ellipsoid.py): 
 In the Balkans V1 now holds only central Albania (about 4,550 km2, Fier, Lushnje, Elbasan, Librazhd) that V2 does not.
 Checked: none of North Macedonia left out of either; nothing lost; no new holes; rings valid; inside V3.
 To undo: restore src/ from Version 548 (1c80d34).
+
+## Version 550: back to Version 547
+
+Asked (Nawaz): a phone screenshot of the Version 547 message (its picture of V1 and its three zips), and "Revert back to this". Applied directly: src/ is that of Version 547 (bc09a21) again, so Versions 548 and 549 are undone in both versions. V1 12.374 million km2 (34 rows: 55% of Albania, 92% of North Macedonia, 17% of Bulgaria), V2 30.365 (78 rows: southern Albania only, no North Macedonia or Bulgaria). V3, V4 and V5 unchanged.
+To bring back what was undone: src/ of commit 59903d2 (Version 549: southern Bulgaria and North Macedonia whole in V1 and V2) or 1c80d34 (Version 548).
