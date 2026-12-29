@@ -2914,3 +2914,15 @@ Also mended, in the everyday map: 41 natural lakes that Version 534 had missed (
 JRC Global Surface Water, water at least half of the time. Missing reservoirs (Kakhovka, emptied 2023; Nagarjuna, Sirikit, Bhumibol and others) were not added.
 Checked: with the layer off the map is as Version 552 apart from those lakes and the button on V3 to V5; no outline changed; drawing cost the same on and off.
 Still waiting for a yes or no: Whole Azerbaijan for V1 (see Version 552); Greater Iran for V1 was offered as a preview.
+
+## Version 554 (2026-12-29): libraries and browser features checked with Context7 again
+
+Nawaz: "Update using context7" (as for Version 530). Read there: d3 7.9.2 (zoom), esbuild 0.28, Fontsource 6, MDN; browser support from @mdn/browser-compat-data 8.1.14.
+- Already the newest: d3 7.9.2 and its parts, topojson, polygon-clipping, world-atlas, esbuild 0.28.2, axe-core 4.14.1. The page's d3 file rebuilds byte for byte.
+- Fonts for the test copies and posters: @fontsource 5.3 -> 6.0 (woff files gone, woff2 paths the same; all 36 files used are there). Every style the page loads is now nearer in width to
+  what Google Fonts serves the real page (for example Alegreya italic 500: 1.66 px off before, 0.16 now). The page itself takes its fonts from Google as before. The posters were not redrawn.
+- Redraw after a gesture (idleCheck in src/eng_c.js): navigator.scheduling.isInputPending (Chrome only; MDN: superseded) replaced by giving the browser one turn (scheduler.yield, or a zero timer
+  where that is missing, as in Safari) and dropping the redraw if a touch has moved the map meanwhile. Median from last wheel step to sharp map 499 ms before and after.
+- build.js: css target chrome111/firefox113/safari16.2/ios16.2, so esbuild adds missing -webkit- forms; it added one, the blur behind the map key.
+- NOT updated: Playwright (1.63; 1.66 exists), it must match the browser in the cloud machine.
+Checked: check.js errors []; eight views pixel for pixel as Version 553; drag, wheel, pinch and swipes end in a sharp map with and without scheduler.

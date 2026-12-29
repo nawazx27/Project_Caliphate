@@ -306,17 +306,20 @@ const setMoving = on => { if(on !== MOVING){ MOVING = on; wrapEl.classList.toggl
 const zoom = d3.zoom().scaleExtent([0.2, 3000]).filter(zfilter).on('zoom', e=>{ T = e.transform; lastZ = performance.now(); setMoving(true); if(!rafZ) rafZ = requestAnimationFrame(frameZ); });
 /* The map is redrawn when the gesture has really stopped. The timer only asks "has it been quiet for a moment?": a
    late timer (the page was busy drawing) must not fire in the middle of a gesture and start another slow redraw, so
-   when it runs late, or the browser says input is waiting, it looks once more shortly. A mouse wheel sends a step
+   when it runs late it looks once more shortly. A mouse wheel sends a step
    every 100-250 ms, so the pause is long enough to join the steps into one gesture and redraw once at the end. */
 const IDLE_MS = 260;
 function armIdle(ms){ dueZ = performance.now() + ms; idleZ = setTimeout(idleCheck, ms); }
 function idleCheck(){
   idleZ = 0; const now = performance.now(), quiet = now - lastZ;
   if(quiet < IDLE_MS - 20){ armIdle(IDLE_MS - quiet); return; }
-  const pending = navigator.scheduling && navigator.scheduling.isInputPending && navigator.scheduling.isInputPending();
-  if(!lateZ && (now - dueZ > 60 || pending)){ lateZ = true; armIdle(100); return; }
-  lateZ = false; update();
+  if(!lateZ && now - dueZ > 60){ lateZ = true; armIdle(100); return; }
+  /* Version 554: before the redraw the browser gets one turn to hand over a touch that is already waiting; if one moved the map, or something else has
+     redrawn it, this redraw is dropped (frameZ asks for a new one). Before, navigator.scheduling.isInputPending was asked, which only Chrome has and which MDN calls superseded */
+  lateZ = false; const z0 = lastZ, c0 = lastCommit;
+  giveTurn().then(()=>{ if(lastZ === z0 && lastCommit === c0 && !idleZ) update(); });
 }
+const giveTurn = () => window.scheduler && scheduler.yield ? scheduler.yield() : new Promise(r => setTimeout(r, 0));
 function frameZ(){
   rafZ = 0; lateZ = false;
   const s = T.k / R.k, tx = T.x - s*R.x, ty = T.y - s*R.y;

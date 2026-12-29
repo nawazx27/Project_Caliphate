@@ -99,7 +99,8 @@ const fonts = `<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&family=Amiri:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">`;
 
 let css = R('src/style.css').replace('__GRAIN__', 'data:image/png;base64,' + R('src/grain.b64').trim()).replace('__GRAIN2__', 'data:image/png;base64,' + R('src/grain2.b64').trim());
-if(MIN){ const before = css.length; css = esb.transformSync(css, {loader:'css', minify:true, charset:'utf8'}).code; console.log('css', before, '->', css.length); }
+/* Version 554: the oldest browsers that know color-mix(), which the page needs; esbuild then adds the -webkit- forms older iPhones want */
+if(MIN){ const before = css.length; css = esb.transformSync(css, {loader:'css', minify:true, charset:'utf8', target:['chrome111', 'firefox113', 'safari16.2', 'ios16.2']}).code; console.log('css', before, '->', css.length); }
 let page = `<meta charset="utf-8">
 <title>Atlas of the Blessed Lands</title>
 <meta name="claude:search" content="An interactive map of the blessed lands of the Qur’an and hadith, with five outlines (V1 to V5) drawn by the author. Pan, zoom, search for a place, switch versions, layers and natural or internal lines, and read sourced notes. Looks like a printed parchment atlas with shaded hills. Also: Bilād al-Shām atlas, historical map, caliphate map.">
