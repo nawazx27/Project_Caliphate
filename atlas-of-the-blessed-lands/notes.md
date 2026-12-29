@@ -2887,3 +2887,12 @@ Made by tools/v551_nature.py from data fetched by tools/v551_nature_data/ (ERA5 
 Corrected against the preview pictures: Hirfanli and Gotvand (dam lakes) had been drawn as natural water, and Turkana's tip, Nazik, Marmara, Anzali, Lake No, Terkos and half of Burdur had been lost; the lakes are now sorted by name (91 left out, 36 kept). The Great Bitter Lake, filled by the Suez Canal, is left out as well.
 Limits: my own cut-offs, coarse rain data; Lake Copais left out (its shore cannot be read from the DEM); the four older posters are not redrawn.
 Checked: no outline changed; with the layer off the map is the same as Version 550's point for point (only the button is new); drawing cost the same on and off.
+
+## Version 552 (2026-12-29): "Nature restored" for V2 too
+
+Nawaz: "Natural earth v2" (read as: the nature layer on V2), a preview, then "Yes".
+The button now shows with V1 and V2, each with its own green picture, lakes, marshes, animal names and note; switching between V1 and V2 keeps it on. Ticked in Layers with V3-V5 it opens V1. #nature-restored-v2 opens V2's.
+V2's own: the Aral Sea at its old 53 m shore (66,800 km2; 68,000 before the 1960s), Lake Chad at 282 m (20,800 km2; about 25,000 in 1963, and less rain is part of why it shrank), Lake Sevan at 1,916 m (1,423 km2; published 1,416), 141 lakes left out (dam lakes, and lakes fed by farm drainage such as Sarygamysh and Aydarkul), 94 natural ones kept, snow and ice kept. Shares: forest 6%, woodland and savanna 21%, grass 22%, desert shrubs 15%, desert 34%, the rest about 2%.
+Corrected while previewing: the V1 cut-offs turned a band of the Kazakh steppe into woodland (grass and trees now need more rain in Central Asia); Tanganyika, Edward and Kalmat Khor had been sorted as man-made. Compared by eye with Natural Earth II: same pattern; eastern Iran and Afghanistan are greener here than there (said in the note). Lake Zaysan stays at its dammed size.
+Checked: V1 identical point for point, V2 identical apart from the new button with the layer off; no outline changed; drawing cost the same on and off.
+STILL WAITING for his yes or no: the preview of V1 + Whole Azerbaijan (red line of his map: tools/data/v496_whole_azerbaijan_redline.geojson; Azerbaijan and Armenia whole, southern Georgia, the coast to Derbent; about 128,700 km2; V1 to 12.50M), with V1's nature layer extended over it (Sevan at its old level, four dam lakes out). Greater Iran (Frye) for V1 was offered as a preview, not made.

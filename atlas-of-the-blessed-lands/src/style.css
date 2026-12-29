@@ -1253,7 +1253,7 @@ html.fullmap #readbar,html.fullmap #totop{display:none}
 /* water names stand on green here: the land's halo and a deeper blue */
 #mapwrap.natureon .lbl.sea.small:not(.four){stroke:var(--lblhalo);stroke-opacity:.9;fill:color-mix(in srgb,var(--sealbl) 72%,var(--ink))}
 .earthkey rect{stroke:var(--rule2);stroke-width:.8}
-.ek1{fill:#30643A}.ek2{fill:#789A50}.ek3{fill:#AAB56A}.ek4{fill:#CDC089}.ek7{fill:#5F9F77}.ek6{fill:var(--marsh)}
+.ek1{fill:#30643A}.ek2{fill:#789A50}.ek3{fill:#AAB56A}.ek4{fill:#CDC089}.ek7{fill:#5F9F77}.ek6{fill:var(--marsh)}.ek8{fill:#EEF6FA}
 .earthtab td:last-child{text-align:right;white-space:nowrap}
 @media (max-width:760px){.lbl.fauna{font-size:12.5px}}
 /* on a phone's full-screen map the row scrolls sideways: Nature stands right after V5, in view */
