@@ -117,9 +117,15 @@ function buildOverlay(){
   const RANGE_ROT = {'Zagros':38, 'Alborz':-4, 'Caucasus · Jabal al-Qabq':17, 'Ṭūrus · Taurus':-4, 'Pontic Mountains':-3, 'Hindu Kush':-27, 'Himalaya':24, 'Karakoram':30, 'Kopet Dag':18, 'Sulaiman Range':78, 'Tian Shan':-8, 'Atlas Mountains':-20, 'al-Sarāt':57, 'Red Sea Hills':60, 'Jabal Lubnān':-62, 'Ṭuwayq':74};
   /* Version 551: names shown only with "Nature restored": the waters that come back, and the animals people wiped out (†) or nearly did, about where they lived */
   [['Marshes of Iraq',47.0,31.2,0.4,14],['Lake Amik',36.3,36.35,1.3,14],['Lake Hula',35.6,33.08,2.2,14],['Lake Karla',22.2,39.55,1.6,14],['Hamun lakes',61.2,31.0,1.0,16],['Bakhtegan',53.7,29.35,1.4,16]].forEach(s=>addLabel('earthOn', [[s[0]]], [s[1],s[2]], {cls:'sea small', minK:s[3], pri:s[4]}));
-  [['Aral Sea',58.3,45.3,0.2,14,0.8],['Lake Chad',14.6,13.9,0.4,14]].forEach(s=>addLabel('earthV2', [[s[0]]], [s[1],s[2]], {cls:'sea small', minK:s[3], pri:s[4], maxK:s[5]}));   /* Version 552: V2's own; from k 0.8 the map's own Aral name takes over */
+  [['Aral Sea',58.3,45.3,0.2,14,0.8],['Lake Chad',14.6,13.9,0.4,14]].forEach(s=>addLabel('earthV2', [[s[0]]], [s[1],s[2]], {cls:'sea small', minK:s[3], pri:s[4], maxK:s[5]}));   /* Version 552: V2's own, and the larger versions'; from k 0.8 the map's own Aral name takes over */
   [['Atlas bear †',2.0,35.2],['lion',-5.6,32.2],['Iberian lynx',-5.4,39.0],['Przewalski’s horse',64.0,51.4],['saiga antelope',56.0,49.0],['Caspian tiger †',59.6,39.6],['lion',71.6,29.6],['snow leopard',72.6,42.6],['scimitar oryx',5.0,16.6],['addax',9.0,21.4],['elephant and rhino',30.6,-5.0]].forEach(s=>addLabel('earthV2', [[s[0]]], [s[1],s[2]], {cls:'fauna', minK:0.2, pri:17}));
   [['lion',40.6,34.4,0.4,[[42.0,33.6]]],['Caspian tiger †',52.0,36.3,0.4,[[45.0,37.0]]],['Arabian oryx',50.4,20.4,0.4],['Arabian ostrich †',42.6,27.0,0.4,[[44.5,25.5]]],['cheetah',56.2,33.4,0.4],['elephant and rhino',29.0,9.7,0.4,[[31.0,6.4]]],['addax',27.6,20.4,0.4],['Ethiopian wolf',39.2,8.2,0.4],['Syrian wild ass †',38.6,32.4,0.75],['hippo',31.9,26.4,0.75],['bear and leopard',36.8,40.4,0.75],['monk seal',25.0,37.4,0.75],['scimitar oryx',27.2,15.2,0.75],['Arabian leopard',44.4,14.6,0.75],['African wild ass',47.6,9.6,0.75],['lion',49.8,31.7,0.9]].forEach(s=>addLabel('earthOn', [[s[0]]], [s[1],s[2]], {cls:'fauna', minK:s[3], pri:17, alts:s[4]}));
+  /* Version 553: the names of V3, V4 and V5 (each goes with the larger versions too) */
+  [['earthV3',[['aurochs †',2.6,47.2],['European bison',24.6,46.6],['tarpan †',34.4,47.2],['beaver',-1.4,52.6,0.5],['cheetah',74.6,24.6],['Bengal tiger',79.4,21.4],['Asian elephant',76.4,12.4,0.5],['one-horned rhino',88.6,26.2]]],
+   ['earthV4',[['wild camel',91.2,41.6],['Tibetan antelope',86.0,33.8],['wild yak',94.6,34.4,0.6],['Przewalski’s horse',86.4,45.4,0.6]]],
+   ['earthV5',[['aurochs †',18.4,52.2,0.5],['kouprey †?',104.6,13.8],['Sumatran tiger',101.6,-1.0,0.5],['Sumatran rhino',96.0,4.4,0.75],['Javan tiger †',109.6,-7.3],['Javan rhino',105.4,-6.8,0.75],['Bali tiger †',115.1,-8.4,0.9],['orangutan',113.4,0.4],['anoa',120.4,-2.0,0.5],['Philippine eagle',125.2,7.6,0.5],['tamaraw',121.0,13.0,0.9],['kagu',165.4,-21.4,0.5]]]
+  ].forEach(([ly, L])=>L.forEach(s=>addLabel(ly, [[s[0]]], [s[1],s[2]], {cls:'fauna', minK:s[3] || 0.2, pri:17})));
+  addLabel('earthV4', [['Lop Nur']], [89.6,40.2], {cls:'sea small', minK:0.5, pri:14}); addLabel('base', [['Lake Toba']], [98.3,2.62], {cls:'sea small', minK:2.2, pri:23});
   PHYS_LBL.forEach(s=>{ const rr = s[4] !== undefined ? s[4] : RANGE_ROT[s[0]]; addLabel('base', [[s[0]]], [s[1],s[2]], {cls: rr===undefined ? 'phys' : 'phys range', minK:s[3], pri:18, rot: rr, noClean: s[0].startsWith('Sahara')}); });   /* Version 242: the Sahara name hidden in the clean map (Nawaz) */
   ISLAND_LBL.forEach(s=>addLabel('base', [[s[0]]], [s[1],s[2]], {cls:'phys isl', minK:s[3], pri:19}));
   HIST_LBL.forEach(s=>addLabel('histreg', [[s[0]], s[1]?[s[1],'arl','1.3em']:null], [s[2],s[3]], {cls:'hist', minK:s[4], subK:s[4]+0.5, pri:15, color:'--gold'}));
@@ -268,10 +274,10 @@ function applyLayers(){
   if((layerOn.natb || layerOn.intl || natMode) && !NAT_BUILT) buildNat();
   layerOn.caliphnat = natMode; layerOn.caliphnp = !!layerOn.caliphx && XV === 'natp'; layerOn.caliphnatx = natMode; layerOn.natbAny = !!layerOn.natb || natMode; layerOn.intlAny = natMode ? !INTL_OFF : !!layerOn.intl;
   layerOn.caliphxe = !!layerOn.caliphx; layerOn.caliphxc = !!layerOn.caliphx && XV === 'full'; layerOn.caliphv2 = !!layerOn.caliphx && XV === 'v2'; layerOn.caliphv3 = !!layerOn.caliphx && XV === 'v3'; layerOn.caliphxArwad = !!layerOn.caliphx && !['full','fulln','nat','natp'].includes(XV); layerOn.caliphv2h = false;
-  /* Versions 551 and 552: "Nature restored" shows only with V1 and V2, each with its own green picture, fetched the first time */
-  { const N = !!layerOn.earth && !!layerOn.caliphx && NATURE[XV] || null, on = N ? XV : null; layerOn.earthOn = !!N; layerOn.earthV1 = on === 'shj'; layerOn.earthV2 = on === 'me9'; if(on !== NATURE_ON){ NATURE_ON = on; WPATH.forEach(w=>{ if(w.lake) w.lv = -1; }); }
-    if(N && !N.img.attr('href')) N.img.attr('href', N.file); wrapEl.classList.toggle('natureon', !!N);
-    document.querySelectorAll('[data-lyt="earth"]').forEach(b=>{ b.hidden = !NATURE[XV]; }); }
+  /* Versions 551 to 553: "Nature restored" goes with every version; earthV2 to earthV5 stand for "that version or a larger one" */
+  { const on = layerOn.earth && layerOn.caliphx && NAT_V.includes(XV) ? XV : null, n = NAT_V.indexOf(on); layerOn.earthOn = !!on; [1,2,3,4].forEach(i=>{ layerOn['earthV' + (i+1)] = n >= i; });
+    if(on !== NATURE_ON){ NATURE_ON = on; WPATH.forEach(w=>{ if(w.lake) w.lv = -1; }); } wrapEl.classList.toggle('natureon', !!on);
+    document.querySelectorAll('[data-lyt="earth"]').forEach(b=>{ b.hidden = !NAT_V.includes(XV); }); }
   /* natural borders: the Libya variant goes with Complete V2, the far-east line with the Greater Caliphate */
   layerOn.natbMain = layerOn.natbAny;
   document.querySelectorAll('[data-lyt]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.lyt === 'natb' ? layerOn.natbAny : b.dataset.lyt === 'intl' ? layerOn.intlAny : !!layerOn[b.dataset.lyt]));
@@ -454,13 +460,13 @@ function setArrow(A, mx, my, tx, ty, r0, r1){
   A.text.attr('x', x1+ux*8+(right?2:-2)).attr('y', y1+uy*8+4).attr('text-anchor', right?'start':'end');
 }
 /* a wide version (V2, V5, V6) seen whole is about the territory: the discs, cities and classical names wait until the reader zooms in */
-const QUIET_LBL = new Set(['base','caliph','caliphx','caliphv2','caliphv3','caliphnat','caliphnp','caliphnatx','caliphxe','caliphxc','natb','natbAny','natbMain','intl','intlAny','earthOn','earthV2']), QUIET_PTS = new Set(['haram','aqsa','caliphx','caliphxArwad','natb','natbAny']);
+const QUIET_LBL = new Set(['base','caliph','caliphx','caliphv2','caliphv3','caliphnat','caliphnp','caliphnatx','caliphxe','caliphxc','natb','natbAny','natbMain','intl','intlAny','earthOn','earthV2','earthV3','earthV4','earthV5']), QUIET_PTS = new Set(['haram','aqsa','caliphx','caliphxArwad','natb','natbAny']);
 const NAMED_LBL = new Set(['modern','cities','histreg']);
 /* the zoom at which the version on the map is seen whole in this frame */
 let WHOLE_K = {key:'', k:0};
 function wholeK(){ const key = XV + W + 'x' + H; if(WHOLE_K.key !== key){ const b = typeof wideBox === 'function' && WIDEV(XV) ? wideBox() : FOCUS[0].b; WHOLE_K = {key, v:XV, k:Math.max(WHOLE_K.v === XV ? WHOLE_K.k : 0 /* the frame may grow (full screen) while the view stays */, boundsT(b, W, H).k, XV === 'shj' ? boundsT(FOCUS[0].b, W, H, undefined, false, true).k : 0)}; }   /* V1 is also the view the page opens on, on a phone closer than the whole of it */ return WHOLE_K.k; }
 /* "Clean map": no numbered discs (with their leader lines and names), no dots, diamonds, stars or other point markers, no names of places, no qibla arrows, and none of the outline's own captions. Only the map, the outline and the names of regions, countries and seas stay. */
-const CLEAN_LBL = new Set(['earthOn','earthV2','caliph','caliphx','caliphv2','caliphv3','caliphnat','caliphnp','caliphnatx','caliphxe','caliphxc','natb','natbAny','natbMain','intl','intlAny']);
+const CLEAN_LBL = new Set(['earthOn','earthV2','earthV3','earthV4','earthV5','caliph','caliphx','caliphv2','caliphv3','caliphnat','caliphnp','caliphnatx','caliphxe','caliphxc','natb','natbAny','natbMain','intl','intlAny']);
 /* all the shaded relief for this zoom (also run by itself when new pictures arrive) */
 function drawRelief(k){
   const tilesOn = drawTiles(k);
@@ -485,7 +491,7 @@ function drawRelief(k){
 function waterLOD(k){
   const lv = k < 1.5 ? 0 : 1;
   for(const w of WPATH){ const on = k >= w.minK; if(on !== w.on){ w.on = on; w.el.style('display', on ? null : 'none'); }
-    if(on && lv !== w.lv){ w.lv = lv; const i = w.lake && NATURE_ON ? lv + NATURE[NATURE_ON].slot : lv; w.el.attr('d', w.d[i] || (w.d[i] = lv ? w.full() : w.lo())); } }   /* Version 551: the lakes keep a pair of copies more for each version of "Nature restored" */
+    if(on && lv !== w.lv){ w.lv = lv; const i = w.lake && NATURE_ON ? lv + 2 + 2*NAT_V.indexOf(NATURE_ON) : lv; w.el.attr('d', w.d[i] || (w.d[i] = lv ? w.full() : w.lo())); } }   /* Version 551: the lakes keep a pair of copies more for each version of "Nature restored" */
 }
 /* Version 534: the sharp relief pictures. The level is chosen so that a picture's points are about the size of the screen's; every picture of
    that level in the view is asked for, and the coarse level under them as a floor. A picture is shown once it is fetched and decoded; where one is
@@ -520,6 +526,27 @@ function drawTiles(k){
   if(!all || !show.length) return tiOn && !all && show.length ? tilePlace(show, k, dpr) : off();
   return tilePlace(show, k, dpr);
 }
+/* Version 553: the green cover of "Nature restored". Two sets of pictures: nature/a (48 degrees wide) and, once its points would show, nature/b (16 degrees). A picture of the
+   first set gives way to its nine smaller ones when those in the view are all here. Set to whole screen points, so no seam shows between them */
+const NT = NATURE.tiles, NTILE = new Map(); let natRaf = 0;
+function natGet(l, x, y){ const key = l + '/' + x + '_' + y; let t = NTILE.get(key);
+  if(!t){ t = {key, l, x, y, ok:false, href:'nature/' + key + '.webp'}; NTILE.set(key, t); const im = new Image(); im.decoding = 'async'; im.src = t.href; t.im = im;
+    const there = ()=>{ t.ok = !!im.naturalWidth; if(t.ok && !natRaf) natRaf = setTimeout(()=>{ natRaf = 0; if(!MOVING) drawNature(T.k); }, 60); }; im.decode().then(there, there); }
+  t.used = performance.now(); return t; }
+function drawNature(k){
+  if(!NATURE_ON) return;
+  const dpr = Math.min(3, window.devicePixelRatio || 1), b = natBit(), X = v => (T.invertX(v) - TI_A[0]) / TI_B, Y = v => (TI_A[1] - T.invertY(v)) / TI_B, x0 = X(-OX), x1 = X(W+OX), y1 = Y(-OY), y0 = Y(H+OY), show = [];
+  const inV = (l, q)=>{ const s = NT.size[l], u = NT.x0 + q[0]*s, v = NT.y0 - q[1]*s; return (q[2] & b) && u < x1 && u + s > x0 && v > y0 && v - s < y1; }, r = NT.size.a / NT.size.b, fine = TI_B * k * dpr > 36;
+  NT.have.a.forEach(q=>{ if(!inV('a', q)) return; const t = natGet('a', q[0], q[1]);
+    if(fine){ const ks = NT.have.b.filter(c=>Math.floor(c[0]/r) === q[0] && Math.floor(c[1]/r) === q[1] && inV('b', c)).map(c=>natGet('b', c[0], c[1])); if(ks.every(c=>c.ok)){ show.push(...ks); return; } }
+    if(t.ok) show.push(t); });
+  gNatPics.attr('transform', `scale(${1/k}) translate(${-T.x},${-T.y})`); const pt = v => Math.round(v * dpr) / dpr, keep = new Set(show);
+  show.forEach(t=>{ const s = NT.size[t.l], px = v => pt(T.applyX(TI_A[0] + v*TI_B)), py = v => pt(T.applyY(TI_A[1] - v*TI_B)), l = px(NT.x0 + t.x*s), u = py(NT.y0 - t.y*s);
+    if(!t.el) t.el = gNatPics.append('image').attr('class','naturecover').attr('preserveAspectRatio','none').attr('href', t.href);
+    t.el.attr('x', l).attr('y', u).attr('width', px(NT.x0 + (t.x+1)*s) - l).attr('height', py(NT.y0 - (t.y+1)*s) - u); });
+  NTILE.forEach(t=>{ if(t.el && !keep.has(t)){ t.el.remove(); t.el = null; } });
+  if(NTILE.size > 40) [...NTILE.values()].filter(t=>!t.el && t.l === 'b').sort((p, q)=>p.used - q.used).slice(0, NTILE.size - 32).forEach(t=>NTILE.delete(t.key));   /* let go of the ones not used for a while */
+}
 function tilePlace(show, k, dpr){
   if(!tiOn){ tiOn = true; gTiles.style('display', null); }
   gTiles.attr('transform', `scale(${1/k}) translate(${-T.x},${-T.y})`);
@@ -542,7 +569,7 @@ function render(){
   const sc = `scale(${(1/k).toFixed(5)})`;
   sandPat.attr('patternTransform', sc); lavaPat.attr('patternTransform', sc);
   hSham.attr('patternTransform', `${sc} rotate(45)`); hHijaz.attr('patternTransform', `${sc} rotate(-45)`); hFil.attr('patternTransform', `${sc} rotate(30)`); hMisr.attr('patternTransform', `${sc} rotate(90)`); hDisp.attr('patternTransform', `${sc} rotate(-30)`);
-  waterLOD(k); drawRelief(k);
+  waterLOD(k); drawRelief(k); drawNature(k);
   { const lv = k < 0.25 ? 0 : k < 0.6 ? 1 : k < 1.5 ? 2 : 3; if((VIEW_SET || landLv < 0) && lv !== landLv){ landLv = lv; landMP.attr('d', landLOD(lv)); } }   /* coarser land outline while zoomed out */
   if(CX.clip){ const key = CX.lk2(); if(key !== CX.lk){ CX.lk = key; const dd = CX.lod(XK(), cxLv()); CX.clip.attr('d', dd); CX.wash.attr('d', dd); if(CX.dim) CX.dim.attr('d', CX.DIM_SHEET + dd); } }   /* the outline's clip and wash follow its level of detail */
   gWL.style('display', k < 6 && !LIGHT ? null : 'none');   /* the simplified coast would drift from the real one close in */

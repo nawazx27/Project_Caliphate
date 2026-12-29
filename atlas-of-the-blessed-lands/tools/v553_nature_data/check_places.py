@@ -1,0 +1,19 @@
+import numpy as np,sys
+from PIL import Image,ImageDraw
+N=np.load('data/cls.npy'); col=np.full((256,3),255,'u1')
+for i,c in {0:(214,208,200),1:(10,74,58),2:(46,106,56),3:(130,164,88),4:(186,196,122),5:(214,202,150),6:(243,232,205),7:(80,150,130),8:(70,110,170),9:(150,70,140),10:(200,230,250),255:(170,190,205)}.items(): col[i]=c
+a=N[::8,::8]; im=Image.fromarray(col[a]); d=ImageDraw.Draw(im); im.save('look_all.png')
+def crop(n,x0,x1,y0,y1,st):
+    a=N[int((63-y1)*100):int((63-y0)*100):st,int((x0+33)*100):int((x1+33)*100):st]; Image.fromarray(col[a]).save(f'look_{n}.png')
+crop('eu',-12,45,34,60,4); crop('in',60,110,5,42,4); crop('se',92,180,-13,23,6); crop('me',25,75,20,47,4)
+P=[('Paris',2.35,48.6,2),('Black Forest',8.2,48.2,2),('Kecskemet plain',19.7,46.9,3),('Odesa steppe',31.5,46.8,4),('Askania-Nova',33.9,46.45,4),('Scottish pinewood',-3.6,57.1,2),('Seville',-5.6,37.5,3),('Almeria',-2.3,36.95,5),('Galicia',-8,43,2),('Cedar Mid Atlas',-5.1,33.3,2),('Tamanrasset',5.5,22.8,6),('Niamey',2.1,13.5,34),('Bamako',-8,12.6,3),('Freetown hills',-11.5,8.3,1),('N Djamena',15,12.1,34),('Khartoum',32.6,15.4,45),('Malakal',31.6,9.3,7),('Addis',38.7,9.0,3),('Kaffa',36.2,7.3,1),('Serengeti',34.8,-2.4,34),('Tabora miombo',32.8,-5,3),('Mogadishu',45.2,2.2,345),('Asir',42.4,18.3,3),('Empty Quarter',50,20,6),('Riyadh',46.7,24.7,56),('Baghdad farm',44.3,33.0,7),('Aleppo',37.1,36.2,34),('Konya',32.6,37.8,34),('Trabzon',39.7,40.7,2),('Rasht',49.6,37.1,2),('Dasht-e Kavir',54.5,34.5,6),('Zahedan',60.9,29.5,56),('Herat',62.2,34.4,45),('Helmand',64.3,31.0,567),('Kabul',69.1,34.5,345),('Nuristan',70.8,35.3,2),('Quetta',67,30.2,45),('Karakum',59.5,39.5,56),('Kyzylkum',63.5,42.5,56),('Astana',71.4,51.1,4),('Kostanay',63.6,53.4,34),('Betpak-Dala',70,46,56),('Almaty hills',77,43.05,2),('Lahore',74.3,31.4,3457),('Thar',71,26.9,56),('Delhi',77.1,28.6,3),('Gir',70.8,21.1,23),('Nagpur',79.1,21.1,2),('Kanha',80.6,22.3,1),('Bangalore',77.6,13,23),('Bellary',76.9,15.1,3),('Munnar',77.1,10.1,1),('Sinharaja',80.4,6.4,1),('Sundarbans',89.2,21.9,9),('Dhaka',90.4,23.8,17),('Cherrapunji',91.7,25.3,1),('Kathmandu',85.3,27.7,12),('Nam Co',90.3,30.5,4),('Aksai Chin',79.5,35.2,50),('Taklamakan',83,39,6),('Urumqi',87.5,43.7,45),('Dzungaria',87,45.5,56),('Qaidam',94,37.5,56),('Lhasa',91.1,29.65,4),('Kangding',101.9,30,24),('Mandalay',96,21.9,12),('Bangkok',100.5,13.8,7),('Khorat',102.8,15.5,2),('Angkor',103.9,13.45,2),('Hanoi',105.8,21,71),('Kuala Lumpur',101.8,3.2,1),('Riau peat',102.5,.4,7),('Jakarta',106.8,-6.4,1),('Bali',115.2,-8.4,1),('Sumbawa',118,-8.6,2),('Palangkaraya',113.9,-2.5,7),('Kutai',117.2,.4,1),('Kinabalu top',116.56,6.075,40),('Manila',121.1,14.7,1),('Merauke',140.6,-8.4,37),('Sepik',143.2,-4.2,17),('Puncak Jaya',137.18,-4.08,40),('Suva',178.3,-18.0,1),('Noumea',166.4,-22.1,12),('Rotterdam',4.6,51.85,7),('Venice delta',12.2,45,7),('Suez desert',32.2,29.9,56),('Cairo farm',31.1,30.3,7),('Matterhorn',7.66,45.976,(0,10)),('Everest',86.92,27.99,(0,10))]
+nm=['bare','moist trop','forest','wood','grass','shrub','desert','flood','wetland','mangrove','ice']; bad=0
+for n,x,y,w in P:
+    r,c=int((63-y)*100),int((x+33)*100); q=N[r-6:r+7,c-6:c+7]; q=q[q<255]; v=np.bincount(q,minlength=11).argmax() if q.size else -1
+    w=w if isinstance(w,tuple) else tuple(int(t) for t in str(w))
+    if v not in w: bad+=1; print('  differs:',n,'got',nm[v] if v>=0 else 'none','expected',[nm[i] for i in w])
+print(len(P)-bad,'of',len(P),'agree')
+
+G=np.load('data/cover.npy',mmap_mode='r'); g=np.asarray(G[::5,::5]); n=N[::5,::5]
+for nm2,v,ok in(('trees',10,(1,2,3,7,9)),('grass',30,(2,3,4,5,7,8)),('bare',60,(0,4,5,6))):
+    m=(g==v)&(n<255); print('where',nm2,'stands today, the map says',{nm[i]:round(100*float((n[m]==i).mean()),1) for i in range(11) if (n[m]==i).mean()>.01},'fits',round(100*float(np.isin(n[m],ok).mean()),1))

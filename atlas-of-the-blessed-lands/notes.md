@@ -2896,3 +2896,21 @@ V2's own: the Aral Sea at its old 53 m shore (66,800 km2; 68,000 before the 1960
 Corrected while previewing: the V1 cut-offs turned a band of the Kazakh steppe into woodland (grass and trees now need more rain in Central Asia); Tanganyika, Edward and Kalmat Khor had been sorted as man-made. Compared by eye with Natural Earth II: same pattern; eastern Iran and Afghanistan are greener here than there (said in the note). Lake Zaysan stays at its dammed size.
 Checked: V1 identical point for point, V2 identical apart from the new button with the layer off; no outline changed; drawing cost the same on and off.
 STILL WAITING for his yes or no: the preview of V1 + Whole Azerbaijan (red line of his map: tools/data/v496_whole_azerbaijan_redline.geojson; Azerbaijan and Armenia whole, southern Georgia, the coast to Derbent; about 128,700 km2; V1 to 12.50M), with V1's nature layer extended over it (Sevan at its old level, four dam lakes out). Greater Iran (Frye) for V1 was offered as a preview, not made.
+
+## Version 553 (2026-12-29): "Nature restored" for all five versions, made anew
+
+Nawaz: "Do a natural earth for all versions accurately and push".
+One map of natural plant cover for V1 to V5, so they agree with each other; V1 and V2 were redone too. It rests on Ecoregions 2017 (Dinerstein et al. 2017, BioScience 67:534, CC BY 4.0), not on
+rain figures alone as before; rain and warmth (ERA5) only decide inside a region. New: moist tropical forest, mangrove and swamp forest as their own colours; a tree line on mountains from
+summer warmth (Paulsen & Koerner 2014; Alps 2,150 m against 2,200 real, East Himalaya 3,900 against 4,000, Kilimanjaro 3,800 against 3,900; Tatra and Pyrenees about 350-500 m too high).
+Pictures in two sharpnesses (nature/a, nature/b: 9 + 54, 4.2 MB), fetched only when the layer is on and only where looked at.
+Compared: 85 of 90 known places agree; where trees stand today the map has forest, woodland or swamp in 99.7%, where the ground is bare today desert, shrubs, steppe or rock in 96.4%.
+The five that differ are mixed mountain places (Kaffa, Nuristan, Almaty, Kinabalu, Puncak Jaya).
+Shares (forest incl. moist tropical / woodland / grass / shrubs / desert): V1 7/23/11/8/49, V2 6/25/14/11/42, V3 19/22/13/9/34, V4 18/20/15/10/33, V5 25/18/14/9/29.
+Compared with Version 552, eastern Iran and southern Afghanistan are drier (that was the fault named there), Ethiopia and West Africa have their moist forest.
+Waters: V1's and V2's as before; V3+ Lake Fucino (152 km2); V4+ Lop Nur (3,016 km2; 3,100 in 1928), Ebinur (1,100; halved since 1955), Manas (555; about 550 before 1960); 102 dam lakes of
+Europe, India, China and Southeast Asia left out. IJsselmeer kept in today's shape; the low Netherlands and the Po delta (ground at or below 1 m) as floodplain.
+Also mended, in the everyday map: 41 natural lakes that Version 534 had missed (Toba 1,129 km2, the Syvash, the Dniester lagoon, Loch Ness, lakes of Tibet and northern Kazakhstan), shores from
+JRC Global Surface Water, water at least half of the time. Missing reservoirs (Kakhovka, emptied 2023; Nagarjuna, Sirikit, Bhumibol and others) were not added.
+Checked: with the layer off the map is as Version 552 apart from those lakes and the button on V3 to V5; no outline changed; drawing cost the same on and off.
+Still waiting for a yes or no: Whole Azerbaijan for V1 (see Version 552); Greater Iran for V1 was offered as a preview.
