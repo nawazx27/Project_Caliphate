@@ -2862,3 +2862,12 @@ Done (tools/v548_megali_idea_rest.py, then tools/v386_areas_ellipsoid.py): from 
 What V1 holds in the Balkans that V2 does not: the rest of North Macedonia (Skopje) and central Albania, from the "Megali Greece" map of Version 547.
 Checked: all three claimed areas wholly in both; nothing lost; no new holes; rings valid; inside V3; Sofia, Varna, Tirana, Kriva Palanka out of both, Skopje out of V2.
 To undo: restore src/ from Version 547 (bc09a21).
+
+## Version 549: North Macedonia whole in V1 and V2
+
+Asked (Nawaz): "Add entire modern north Macedonia", in answer to whether Skopje and central Albania should go into V2 as well. Applied directly: North Macedonia to today's borders, in V2 and also in V1, which had 92% of it; central Albania was not named and stays out of V2.
+
+Done (tools/v549_north_macedonia_whole.py, then tools/v386_areas_ellipsoid.py): V1 +2,015 km2 (the north-eastern corner with Kriva Palanka and Delcevo, the north-western strip), 12.408 -> 12.410 million km2 (34 rows); V2 +23,281 km2, 30.420 -> 30.444 (80 rows). V3, V4 and V5 unchanged (they hold it whole). V2's text is that of Version 539.
+In the Balkans V1 now holds only central Albania (about 4,550 km2, Fier, Lushnje, Elbasan, Librazhd) that V2 does not.
+Checked: none of North Macedonia left out of either; nothing lost; no new holes; rings valid; inside V3.
+To undo: restore src/ from Version 548 (1c80d34).
