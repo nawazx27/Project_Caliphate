@@ -2853,3 +2853,12 @@ Done (tools/v547_megali_greece_trace.py, tools/v547_v1_megali_greece.py, then to
 V1 now holds about 46,700 km2 in the Balkans that V2 does not (V3 to V5 hold it).
 Checked: nothing lost, no new holes, all rings valid, all inside V3; Skopje, Tetovo, Kumanovo, Ohrid, Bitola, Debar, Elbasan, Fier, Smolyan, Svilengrad, Tsarevo in; Tirana, Durres, Sofia, Plovdiv, Burgas, Kriva Palanka, Kardzhali, Haskovo out.
 To undo: restore src/ from Version 546 (0eb051d).
+
+## Version 548: the rest of the Megali Idea maps in V1 and V2
+
+Asked (Nawaz): the Wikipedia link "Megali Idea" again; I compared its maps (traced for Version 538) with V1 and V2 in a table of what is in and out; then "Add what's out". Applied directly, to both versions, as the table gave it.
+
+Done (tools/v548_megali_idea_rest.py, then tools/v386_areas_ellipsoid.py): from tools/data/v538_megali_idea.geojson, V1 took the rest of southern Bulgaria (Eastern Rumelia and the Pirin; Plovdiv, Burgas, Stara Zagora, Sliven, Haskovo, Kardzhali, Blagoevgrad): 17% -> 47% of Bulgaria, +34,366 km2. V2 took southern Bulgaria (47%) and the Bitola strip of North Macedonia (9%, Bitola, Gevgelija, Dojran): +55,236 km2. V1 12.374 -> 12.408 million km2 (34 rows), V2 30.365 -> 30.420 (80 rows). V3, V4 and V5 unchanged. V2's texts are those of Version 538.
+What V1 holds in the Balkans that V2 does not: the rest of North Macedonia (Skopje) and central Albania, from the "Megali Greece" map of Version 547.
+Checked: all three claimed areas wholly in both; nothing lost; no new holes; rings valid; inside V3; Sofia, Varna, Tirana, Kriva Palanka out of both, Skopje out of V2.
+To undo: restore src/ from Version 547 (bc09a21).
