@@ -132,8 +132,8 @@ function buildOverlay(){
   ISLAND_LBL.forEach(s=>addLabel('base', [[s[0]]], [s[1],s[2]], {cls:'phys isl', minK:s[3], pri:19}));
   HIST_LBL.forEach(s=>addLabel('histreg', [[s[0]], s[1]?[s[1],'arl','1.3em']:null], [s[2],s[3]], {cls:'hist', minK:s[4], subK:s[4]+0.5, pri:15, color:'--gold'}));
   PASSES.forEach(s=>addPoint('base', [s[1],s[2]], {sym:'pass', name:s[0], minK:s[3], anchor:s[4], cls:'small', pri:13, title:s[0]}));
-  COUNTRY_LBL.forEach(c=>addLabel('modern', [[c[0]]], [c[1],c[2]], {cls:'country', minK:c[3], pri:24}));
-  WORLD_LBL.forEach(c=>addLabel('modern', [[c[0]]], [c[1] < SHEET.w ? c[1] + 360 : c[1],c[2]], {cls:'country', minK:c[3], pri:25}));
+  COUNTRY_LBL.forEach(c=>addLabel('modernOn', [[c[0]]], [c[1],c[2]], {cls:'country', minK:c[3], pri:24}));
+  WORLD_LBL.forEach(c=>addLabel('modernOn', [[c[0]]], [c[1] < SHEET.w ? c[1] + 360 : c[1],c[2]], {cls:'country', minK:c[3], pri:25}));
   /* province (region) labels: smaller than the country name; zoomed far out each shows a short tag instead */
   const R = (layer, name, ar, ll, col, o) => { o = Object.assign({cls:'region', color:col, pri:2}, o||{});
     const tag = REGION_TAG[layer], mk = o.minK||0;
@@ -279,6 +279,7 @@ function applyLayers(){
   /* Versions 551 to 553: "Nature restored" goes with every version; earthV2 to earthV6 (Version 555; earthV5 before) stand for "that version or a larger one" */
   { const on = layerOn.earth && layerOn.caliphx && NAT_V.includes(XV) ? XV : null, n = NAT_V.indexOf(on); layerOn.earthOn = !!on; [1,2,3,4,5].forEach(i=>{ layerOn['earthV' + (i+1)] = n >= i; });
     if(on !== NATURE_ON){ NATURE_ON = on; WPATH.forEach(w=>{ if(w.lake) w.lv = -1; }); } wrapEl.classList.toggle('natureon', !!on);
+    if(!on) NAT_SHOW.clear(); NAT_HIDE.forEach(id=>{ const v = layerOn[id + 'On'] = !!layerOn[id] && (!on || NAT_SHOW.has(id)), cb = document.getElementById('ly-' + id); if(cb) cb.checked = v; });   /* Version 556: no modern borders in nature */
     document.querySelectorAll('[data-lyt="earth"]').forEach(b=>{ b.hidden = !NAT_V.includes(XV); }); }
   /* natural borders: the Libya variant goes with Complete V2, the far-east line with the Greater Caliphate */
   layerOn.natbMain = layerOn.natbAny;
@@ -466,7 +467,7 @@ function setArrow(A, mx, my, tx, ty, r0, r1){
 }
 /* a wide version (V2, V5, V6) seen whole is about the territory: the discs, cities and classical names wait until the reader zooms in */
 const QUIET_LBL = new Set(['base','caliph','caliphx','caliphv2','caliphv3','caliphnat','caliphnp','caliphnatx','caliphxe','caliphxc','natb','natbAny','natbMain','intl','intlAny','earthOn','earthV2','earthV3','earthV4','earthV5','earthV6']), QUIET_PTS = new Set(['haram','aqsa','caliphx','caliphxArwad','natb','natbAny']);
-const NAMED_LBL = new Set(['modern','cities','histreg']);
+const NAMED_LBL = new Set(['modernOn','cities','histreg']);
 /* the zoom at which the version on the map is seen whole in this frame */
 let WHOLE_K = {key:'', k:0};
 function wholeK(){ const key = XV + W + 'x' + H; if(WHOLE_K.key !== key){ const b = typeof wideBox === 'function' && WIDEV(XV) ? wideBox() : FOCUS[0].b; WHOLE_K = {key, v:XV, k:Math.max(WHOLE_K.v === XV ? WHOLE_K.k : 0 /* the frame may grow (full screen) while the view stays */, boundsT(b, W, H).k, XV === 'shj' ? boundsT(FOCUS[0].b, W, H, undefined, false, true).k : 0)}; }   /* V1 is also the view the page opens on, on a phone closer than the whole of it */ return WHOLE_K.k; }

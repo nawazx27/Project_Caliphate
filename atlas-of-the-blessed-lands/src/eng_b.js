@@ -96,7 +96,7 @@ let reliefHeartSet = false; const RH_W = RH1[0]-RH0[0], RH_PX = 2040;
    edges can be put on whole screen points and no hairline shows between two of them */
 const gTiles = gRelief.append('g').attr('class','relief-tiles');
 world.append('g').attr('data-layer','desert').selectAll('path').data(deserts.features).join('path').attr('class','desert').attr('d', gpP);
-const gCountries = world.append('g').attr('data-layer','modern');
+const gCountries = world.append('g').attr('data-layer','modernOn');
 /* Version 528: the countries are never painted, only clicked (.country in style.css), so their click areas come from the simple copy
    (landlo.json); the full-detail shapes would make every redraw walk the whole world's borders for nothing */
 const COUNTRY_LO = new Map(topojson.feature(geoLoP, geoLoP.objects.countries).features.map(f=>[f.id + '|' + f.properties.n, f]));
@@ -122,6 +122,8 @@ const waterPath = (g, cls, lo, full, minK) => { const el = g.append('path').attr
    switched on and clipped to the outline. The marshes, and the lakes at full size, are shapes; the reservoirs are left out of the lakes while it shows. Every one of them carries a
    number telling its versions, added up (NAT_BIT) */
 let NATURE_ON = null; const NATURE = JSON.parse(document.getElementById('nature').textContent), NAT_V = ['shj','cau','me9','grm','tib','sup'], NAT_BIT = {shj:1, me9:2, grm:4, tib:8, sup:16, cau:32}, natBit = () => NAT_BIT[NATURE_ON];   /* NATURE_ON: the version it shows with, or null */
+/* Version 556 (Nawaz: "In nature mode... turn off modern borders"): these layers go off while "Nature restored" shows, unless ticked again in Layers meanwhile (NAT_SHOW); what is drawn follows layerOn.modernOn and disputedOn */
+const NAT_HIDE = ['modern','disputed'], NAT_SHOW = new Set();
 const natSet = L => NATURE_ON ? L.filter(q => q[0] & natBit()).flatMap(q => q[1]) : [];
 const gNature = world.append('g').attr('class','nature').attr('data-layer','earthOn').style('display','none'), gNatPics = gNature.append('g').attr('clip-path','url(#caliphxclip)').append('g');
 waterPath(gNature, 'marsh', ()=>ringsD(natSet(NATURE.marsh)), ()=>ringsD(natSet(NATURE.marsh))); WPATH[WPATH.length-1].lake = true;   /* drawn anew for each version, like the lakes */
@@ -145,7 +147,7 @@ const gGrat = world.append('g').attr('data-layer','graticule').style('pointer-ev
 const gratPath = gGrat.append('path').attr('class','grat');
 /* borders: a simplified line at small scales, the full line close in (swapped in render) */
 const BORD = {full: gpP(borders), lo: gpP(bordersLo), cur: null, els: null};
-{ const gb = world.append('g').attr('data-layer','modern'); BORD.els = [gb.append('path').attr('class','mborder-halo'), gb.append('path').attr('class','mborder')]; }
+{ const gb = world.append('g').attr('data-layer','modernOn'); BORD.els = [gb.append('path').attr('class','mborder-halo'), gb.append('path').attr('class','mborder')]; }
 /* Close in, the browser pays for a long dashed line along its whole length, even the part far off screen: the border
    mesh alone took seconds per frame at the scale of the ḥarams. So above zoom 4 the borders and the outlines are
    redrawn as just the stretch near the view (see render). Lines are projected once and clipped as straight segments. */
@@ -260,7 +262,7 @@ let landLv = -1, VIEW_SET = false;   /* VIEW_SET: the opening view is in place, 
 const CLIPS = [];   /* {els, lines(), full(), key()}: strokes swapped for their clipped stretch close in */
 CLIPS.push({els: BORD.els, key: ()=> T.k < 2.2 ? 'lo' : 'full', full: ()=> BORD[T.k < 2.2 ? 'lo' : 'full'],
   lines: ()=> BORD.pl || (BORD.pl = borders.coordinates.map(r=>Float64Array.from(r.flat())))});   /* already projected */
-const gDisp = world.append('g').attr('data-layer','disputed');
+const gDisp = world.append('g').attr('data-layer','disputedOn');
 disputed.features.forEach(f=>gDisp.append('path').attr('class','dispfill').attr('d', gpP(f)).on('click', e=>{ e.stopPropagation(); showInfo('modern', f.properties.n); markSel(null); openSheet('infocard'); }).append('title').text(f.properties.n+' · '+f.properties.note));
 const gEdges = world.append('g');
 const gRoutes = world.append('g');
