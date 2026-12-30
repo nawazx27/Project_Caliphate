@@ -55,6 +55,7 @@ const natureJ = (() => { const N = JSON.parse(R('src/nature.json')), G = JSON.pa
   if(hit.size !== N.off.length) throw new Error('src/nature.json: a lake to leave out was not found');
   const lo = {}; lakeR.map((r, n) => [r, off[n] || 0]).filter(q => rsize(q[0]) > 0.12 && rdp(q[0], LO_EPS).length > 3).forEach((q, n) => { if(q[1]) lo[n] = q[1]; });
   const set = L => L.map(([b, rings]) => [b, pack(orient([rings]))]);
+  G.pic = Object.fromEntries(G.have.a.map(q => [q[0] + '_' + q[1], 'data:image/webp;base64,' + fs.readFileSync(__dirname + '/nature/a/' + q[0] + '_' + q[1] + '.webp').toString('base64')]));   /* Version 561: the nine pictures for the whole view go inside the page, so nothing has to be fetched for them */
   return JSON.stringify({tiles: G, lakes: set(N.lakes), marsh: set(N.marsh), offLo: lo, off}).replace(/</g, '\\u003c'); })();
 const fourRiversJ = JSON.stringify(pack(withLo(JSON.parse(R('src/four_rivers.json')).rivers))).replace(/</g, '\\u003c');   /* Version 430: the four rivers of Muslim 2839 traced end to end (tools/v430_trace_rivers.py) */
 const tracedRiversJ = JSON.stringify(pack(withLo(JSON.parse(R('src/traced_rivers.json')).rivers))).replace(/</g, '\\u003c');   /* Version 512: other rivers traced end to end (the Aras, tools/v512_trace_aras.py; Version 534: the Tigris and the rivers of al-Shām, Iraq and western Iran) */

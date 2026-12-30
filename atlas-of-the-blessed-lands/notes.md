@@ -2977,3 +2977,9 @@ Still waiting for a yes or no: Greater Iran for V1 (offered as a preview).
 - Versions now: V1 shj, V2 me9, V3 grm (Grand Caliphate), V4 tib, V5 sup (Super Caliphate). Links #outline-v1 to v5 and #nature-restored-v1 to v5; #outline-v6 opens V5. No other outline changed (compared with Version 559: identical).
 - Kept: the border work of Versions 556 and 557. The nature pictures are those of Version 557 again. Lake Albert: only V1 lacks it.
 - check.js errors []; V1, V2, V2 and V5 with nature restored, and V2 on the phone looked at.
+
+## Version 561: "Nature restored" always shows (Nawaz: "Nature is not working")
+- The live files were all right and the button worked in every test where the pictures arrived (Chromium, the atlas viewer, and WebKit, the iPhone's engine). Found: a picture whose download failed ONCE was never asked for again, so the button was lit and the animals named but nothing was green until the page was opened anew. That is the likely cause on his phone; it was not seen on the phone itself.
+- Fixed: the nine pictures of the whole view (nature/a, 694 KB) are inside the page (build.js, NATURE.tiles.pic); the close-in ones (nature/b) are asked for again after 2 s, 4 s and so on, and at once when the phone is back on the net or the page is shown again; meanwhile the first set shows in their place. Page 7.86 -> 8.78 MB.
+- Tested with every nature download blocked: V1, V2, V3, V4, V5 green in WebKit, V1 in the atlas viewer; close-in pictures came by themselves when downloads were let through. check.js errors [].
+- WebKit here: apt-get install gir1.2-webkit2-4.1 python3-gi python3-gi-cairo xvfb (Ubuntu's servers are allowed), run with /usr/bin/python3.12.

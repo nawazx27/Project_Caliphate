@@ -535,10 +535,17 @@ function drawTiles(k){
 /* Version 553: the green cover of "Nature restored". Two sets of pictures: nature/a (48 degrees wide) and, once its points would show, nature/b (16 degrees). A picture of the
    first set gives way to its nine smaller ones when those in the view are all here. Set to whole screen points, so no seam shows between them */
 const NT = NATURE.tiles, NTILE = new Map(); let natRaf = 0;
+/* Version 561 (Nawaz: "Nature is not working"): the pictures of the first set are inside the page itself (NT.pic, build.js), so the button always has them. One of the second set that does not
+   arrive is asked for again, after 2 seconds and then ever later, eight times, and at once when the phone is back on the net or the page is shown again; before, one missed download left it blank until the page was opened anew */
 function natGet(l, x, y){ const key = l + '/' + x + '_' + y; let t = NTILE.get(key);
-  if(!t){ t = {key, l, x, y, ok:false, href:'nature/' + key + '.webp'}; NTILE.set(key, t); const im = new Image(); im.decoding = 'async'; im.src = t.href; t.im = im;
-    const there = ()=>{ t.ok = !!im.naturalWidth; if(t.ok && !natRaf) natRaf = setTimeout(()=>{ natRaf = 0; if(!MOVING) drawNature(T.k); }, 60); }; im.decode().then(there, there); }
+  if(!t){ t = {key, l, x, y, ok:false, tries:0, href:l === 'a' && NT.pic && NT.pic[x + '_' + y] || 'nature/' + key + '.webp'}; NTILE.set(key, t); natLoad(t); }
   t.used = performance.now(); return t; }
+function natLoad(t){ clearTimeout(t.again); t.again = 0; t.tries++; const im = t.im = new Image(); im.decoding = 'async'; im.src = t.href;
+  const there = ()=>{ if(t.im !== im || t.ok) return; t.ok = !!im.naturalWidth; if(t.ok){ if(!natRaf) natRaf = setTimeout(()=>{ natRaf = 0; if(!MOVING) drawNature(T.k); }, 60); }
+    else if(t.tries < 9 && !t.again) t.again = setTimeout(natLoad, Math.min(60000, 1000 * 2**t.tries), t); };
+  im.onload = im.onerror = there; im.decode().then(there, there); }
+const natAgain = ()=>{ if(!document.hidden) NTILE.forEach(t=>{ if(!t.ok && (t.again || t.tries > 8)){ t.tries = 0; natLoad(t); } }); };
+window.addEventListener('online', natAgain); document.addEventListener('visibilitychange', natAgain);
 function drawNature(k){
   if(!NATURE_ON) return;
   const dpr = Math.min(3, window.devicePixelRatio || 1), b = natBit(), X = v => (T.invertX(v) - TI_A[0]) / TI_B, Y = v => (TI_A[1] - T.invertY(v)) / TI_B, x0 = X(-OX), x1 = X(W+OX), y1 = Y(-OY), y0 = Y(H+OY), show = [];
