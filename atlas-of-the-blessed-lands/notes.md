@@ -2963,3 +2963,11 @@ Still waiting for a yes or no: Greater Iran for V1 (offered as a preview).
 - Not in: ~6,200 km2 of the traced basin in DR Congo (the Semliki and the west of Lake Edward, a side stream; V3 lacks it too), ~7,700 km2 of dry Wadi Howar in Chad, ~900 km2 by the Serengeti (within the tracing error).
 - Texts: V2's note, the four rivers note, both button titles, the versions paragraph, search words, V2's nature note; animal names mountain gorilla and wildebeest; CAU_B taken south to -5.2 and CAU_P for phones (Burundi clear of the scale bar). check.js errors []; looked at on desktop and phone, with nature on and off.
 - The UNESCO count given in chat before this (V2 186 sites) is for the old V2.
+
+## Version 559: V2's African piece enlarged in its own shape to hold the whole Nile (Nawaz, on Version 558: "This is not good... I said expand the current shape")
+- Version 558 (countries added on their borders) is undone; its tool and data file are deleted (in git at 0a46b5a). LESSON: "expand the border / shape" means scale the shape, as in Versions 468 to 480.
+- tools/v559_v2_shape_out.py on the Version 555 V2: the African piece south of 22 N and east of Libya scaled about 23.982 E 22.0 N (the straight Sudan-Chad line stays on 24 E and grows longer) by the smallest factor holding the whole drawn Nile and Lakes Victoria, Kyoga, Albert and Tana: 1.4869. Cut to African land; slivers dropped, thin slits closed.
+- V2 14,400,226 km2 (Version 557: 12,562,305). Nile outside 0 km. Uganda and Rwanda whole, Kenya 99% (Mombasa and Kilifi out), Burundi 78% (Bujumbura and Gitega in, the south out), the CAR 38%, Tanzania 31% (Mwanza, Arusha in), DR Congo 18% (Goma, Bukavu, Bunia in; Kisangani out), Chad 1%. V1 and V3 to V6 unchanged. The DR Congo and CAR parts lie outside V3 to V6.
+- Offered: Mombasa's corner of Kenya and southern Burundi whole (he asked for both in Versions 481 and 483 on the earlier V2).
+- "Nature restored": the DR Congo and CAR land had no class; tools/v559_nature_add.py fetched the missing cover and heights and classed it by the same rules (they give the old classes back 100%); six pictures redrawn (nature/a 1_0, 1_1; nature/b 3_4, 3_5 (new land), 4_5, 5_2).
+- Texts of V2 rewritten; check.js errors []; looked at on desktop and phone, and close in with nature on and off.
