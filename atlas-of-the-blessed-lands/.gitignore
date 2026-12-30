@@ -1,2 +1,3 @@
 tools/data/dem_*.npz
 posters/tmp/
+__pycache__/
