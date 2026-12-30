@@ -96,7 +96,7 @@ let reliefHeartSet = false; const RH_W = RH1[0]-RH0[0], RH_PX = 2040;
    edges can be put on whole screen points and no hairline shows between two of them */
 const gTiles = gRelief.append('g').attr('class','relief-tiles');
 world.append('g').attr('data-layer','desert').selectAll('path').data(deserts.features).join('path').attr('class','desert').attr('d', gpP);
-const gCountries = world.append('g').attr('data-layer','modernOn');
+const gCountries = world.append('g').attr('data-layer','modern');
 /* Version 528: the countries are never painted, only clicked (.country in style.css), so their click areas come from the simple copy
    (landlo.json); the full-detail shapes would make every redraw walk the whole world's borders for nothing */
 const COUNTRY_LO = new Map(topojson.feature(geoLoP, geoLoP.objects.countries).features.map(f=>[f.id + '|' + f.properties.n, f]));
@@ -122,8 +122,28 @@ const waterPath = (g, cls, lo, full, minK) => { const el = g.append('path').attr
    switched on and clipped to the outline. The marshes, and the lakes at full size, are shapes; the reservoirs are left out of the lakes while it shows. Every one of them carries a
    number telling its versions, added up (NAT_BIT) */
 let NATURE_ON = null; const NATURE = JSON.parse(document.getElementById('nature').textContent), NAT_V = ['shj','cau','me9','grm','tib','sup'], NAT_BIT = {shj:1, me9:2, grm:4, tib:8, sup:16, cau:32}, natBit = () => NAT_BIT[NATURE_ON];   /* NATURE_ON: the version it shows with, or null */
-/* Version 556 (Nawaz: "In nature mode... turn off modern borders"): these layers go off while "Nature restored" shows, unless ticked again in Layers meanwhile (NAT_SHOW); what is drawn follows layerOn.modernOn and disputedOn */
-const NAT_HIDE = ['modern','disputed'], NAT_SHOW = new Set();
+/* Versions 556 and 557 (Nawaz: "In nature mode... turn off modern borders", then "Only borders inside caliphates"): while "Nature restored" shows, the modern borders and the country names are left out
+   inside the version's outline and stay outside it. The border lines are cut once per version and kept (natCut), so a redraw draws less than on the everyday map and needs no clip path.
+   The disputed areas (all inside every version) are hidden by the style sheet */
+const NAT_ROOM = {};
+/* natRoom(version)(x, y), map units: how far the outline is, straight east or west; below zero inside it. The outline's edges are kept in rows, so one question reads only a few of them */
+const natRoom = k => { if(NAT_ROOM[k]) return NAT_ROOM[k];
+  const E = []; let y0 = 1e9, y1 = -1e9; for(const a of CX.linesOf(k)){ const n = a.length; for(let i = 0; i < n; i += 2){ const j = (i + 2) % n; if(a[i+1] !== a[j+1]) E.push(a[i], a[i+1], a[j], a[j+1]); if(a[i+1] < y0) y0 = a[i+1]; if(a[i+1] > y1) y1 = a[i+1]; } }
+  const N = 3000, h = (y1 - y0)/N || 1, rows = Array.from({length:N}, ()=>[]), row = y => Math.max(0, Math.min(N - 1, Math.floor((y - y0)/h)));
+  for(let e = 0; e < E.length; e += 4){ const p = row(Math.min(E[e+1], E[e+3])), q = row(Math.max(E[e+1], E[e+3])); for(let r = p; r <= q; r++) rows[r].push(e); }
+  return NAT_ROOM[k] = (x, y) => { if(y < y0 || y > y1) return 1e9; let odd = false, gap = 1e9;
+    for(const e of rows[row(y)]){ const ay = E[e+1], by = E[e+3]; if((ay > y) === (by > y)) continue; const d = (E[e+2] - E[e])*(y - ay)/(by - ay) + E[e] - x; if(d > 0) odd = !odd; if(Math.abs(d) < gap) gap = Math.abs(d); }
+    return odd ? -gap : gap; }; };
+/* the stretches of these lines (flat x,y arrays) outside a version's outline; a long straight border is tried every quarter of a degree, a crossing is found by halving */
+const natCut = (lines, k) => { const room = natRoom(k), out = (x, y) => room(x, y) >= 0, step = (P([1,0])[0] - P([0,0])[0])/4, res = [];
+  for(const a of lines){ let cur = null, px = a[0], py = a[1], po = out(px, py); if(po) cur = [px, py];
+    for(let i = 2; i < a.length; i += 2){ const ex = a[i], ey = a[i+1], sx = px, sy = py, m = Math.max(1, Math.ceil(Math.hypot(ex - sx, ey - sy)/step));
+      for(let t = 1; t <= m; t++){ const x = t === m ? ex : sx + (ex - sx)*t/m, y = t === m ? ey : sy + (ey - sy)*t/m, o = out(x, y);
+        if(o !== po){ let ix = o ? px : x, iy = o ? py : y, ox = o ? x : px, oy = o ? y : py; for(let q = 0; q < 14; q++){ const mx = (ix + ox)/2, my = (iy + oy)/2; if(out(mx, my)){ ox = mx; oy = my; } else { ix = mx; iy = my; } }
+          if(o) cur = [ox, oy]; else { cur.push(ox, oy); res.push(cur); cur = null; } }
+        if(o && (t === m || o !== po)) cur.push(x, y); px = x; py = y; po = o; } }
+    if(cur && cur.length > 2) res.push(cur); }
+  return res; };
 const natSet = L => NATURE_ON ? L.filter(q => q[0] & natBit()).flatMap(q => q[1]) : [];
 const gNature = world.append('g').attr('class','nature').attr('data-layer','earthOn').style('display','none'), gNatPics = gNature.append('g').attr('clip-path','url(#caliphxclip)').append('g');
 waterPath(gNature, 'marsh', ()=>ringsD(natSet(NATURE.marsh)), ()=>ringsD(natSet(NATURE.marsh))); WPATH[WPATH.length-1].lake = true;   /* drawn anew for each version, like the lakes */
@@ -147,7 +167,7 @@ const gGrat = world.append('g').attr('data-layer','graticule').style('pointer-ev
 const gratPath = gGrat.append('path').attr('class','grat');
 /* borders: a simplified line at small scales, the full line close in (swapped in render) */
 const BORD = {full: gpP(borders), lo: gpP(bordersLo), cur: null, els: null};
-{ const gb = world.append('g').attr('data-layer','modernOn'); BORD.els = [gb.append('path').attr('class','mborder-halo'), gb.append('path').attr('class','mborder')]; }
+{ const gb = world.append('g').attr('data-layer','modern'); BORD.els = [gb.append('path').attr('class','mborder-halo'), gb.append('path').attr('class','mborder')]; }
 /* Close in, the browser pays for a long dashed line along its whole length, even the part far off screen: the border
    mesh alone took seconds per frame at the scale of the ḥarams. So above zoom 4 the borders and the outlines are
    redrawn as just the stretch near the view (see render). Lines are projected once and clipped as straight segments. */
@@ -260,9 +280,13 @@ const landLOD = lv => LAND_LODC[lv] || (LAND_LODC[lv] = lv === 3 ? landD() + EXT
 const whenIdle = f => (window.requestIdleCallback ? requestIdleCallback(f, {timeout:4000}) : setTimeout(f, 1500));
 let landLv = -1, VIEW_SET = false;   /* VIEW_SET: the opening view is in place, so the right coarse coastline can be chosen */
 const CLIPS = [];   /* {els, lines(), full(), key()}: strokes swapped for their clipped stretch close in */
-CLIPS.push({els: BORD.els, key: ()=> T.k < 2.2 ? 'lo' : 'full', full: ()=> BORD[T.k < 2.2 ? 'lo' : 'full'],
-  lines: ()=> BORD.pl || (BORD.pl = borders.coordinates.map(r=>Float64Array.from(r.flat())))});   /* already projected */
-const gDisp = world.append('g').attr('data-layer','disputedOn');
+const flatL = m => m.coordinates.map(r=>Float64Array.from(r.flat()));   /* already projected */
+const bordAll = lo => lo ? BORD.plLo || (BORD.plLo = flatL(bordersLo)) : BORD.pl || (BORD.pl = flatL(borders));
+const BORD_OUT = {}, bordOut = lo => BORD_OUT[lo + NATURE_ON] || (BORD_OUT[lo + NATURE_ON] = natCut(bordAll(lo), NATURE_ON));   /* Version 557: only the stretches outside the outline */
+CLIPS.push({els: BORD.els, key: ()=> (T.k < 2.2 ? 'lo' : 'full') + (NATURE_ON || ''),
+  full: ()=> { const lo = T.k < 2.2; return NATURE_ON ? bordOut(lo).map(a=>{ let d = 'M'; for(let i = 0; i < a.length; i += 2) d += (i ? 'L' : '') + a[i].toFixed(3) + ',' + a[i+1].toFixed(3); return d; }).join('') : BORD[lo ? 'lo' : 'full']; },
+  lines: ()=> NATURE_ON ? bordOut(false) : bordAll(false)});
+const gDisp = world.append('g').attr('data-layer','disputed');
 disputed.features.forEach(f=>gDisp.append('path').attr('class','dispfill').attr('d', gpP(f)).on('click', e=>{ e.stopPropagation(); showInfo('modern', f.properties.n); markSel(null); openSheet('infocard'); }).append('title').text(f.properties.n+' · '+f.properties.note));
 const gEdges = world.append('g');
 const gRoutes = world.append('g');
@@ -364,6 +388,7 @@ const NAT_B = [[-18.5,-3.5],[83.0,46.5]];   /* the whole ring, from Saint-Louis 
   CLIPS.push({els:[CX.band], key:CX.lk2, full:()=>CX.lod(XK(), cxLv()), lines:()=> xl[XK()] || (xl[XK()] = projLines(src[XK()].polys.flat()))});
   CLIPS.push({els:[CX.line], key:CX.lk2, full:()=>CX.lod(XK(), cxLv()), lines:()=> xl[XK()] || (xl[XK()] = projLines(src[XK()].polys.flat()))});
   CX.lines = () => xl[XK()] || (xl[XK()] = projLines(src[XK()].polys.flat()));
+  CX.linesOf = k => xl[k] || (xl[k] = projLines(src[k].polys.flat()));
   CX.linesReady = () => xl[XK()] || null;   /* null until made (in a quiet moment, not while the page opens) */
   /* a faint wash over the land inside your outline, under every other colour */
   const gw = layerG(gFill, 'caliphx'); gFill.node().insertBefore(gw.node(), gFill.node().firstChild);

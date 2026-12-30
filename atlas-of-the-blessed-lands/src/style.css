@@ -1248,6 +1248,9 @@ html.fullmap #readbar,html.fullmap #totop{display:none}
 .lbl.fauna{font-family:var(--font-display);font-style:italic;font-weight:700;font-size:13.5px;fill:var(--fauna);stroke-width:3px}
 #mapwrap.natureon .rfill,#mapwrap.natureon .desert{fill-opacity:0}
 #mapwrap.natureon .hfill,#mapwrap.natureon .desert{opacity:0}
+/* Version 557: no modern shapes inside the outline: the disputed areas (all inside every version) go, and a country no longer tints under the pointer */
+#mapwrap.natureon .dispfill{display:none}
+#mapwrap.natureon .country:hover{fill:none}
 .xtoggle button[hidden]{display:none!important}
 .xtoggle button.earthbtn[aria-pressed="true"],.atlas.full .xtoggle.onmap button.earthbtn[aria-pressed="true"]{background:color-mix(in srgb,var(--earth) 18%,var(--surface));color:var(--earth);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--earth) 55%,transparent);border-color:var(--earth)}
 /* water names stand on green here: the land's halo and a deeper blue */

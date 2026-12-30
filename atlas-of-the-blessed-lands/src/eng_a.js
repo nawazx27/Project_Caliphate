@@ -61,7 +61,7 @@ const LAYERS = [
     {id:"graticule", name:"Graticule", sub:"Latitude and longitude", color:"--muted", cert:"firm", on:true, info:null}
   ]},
   {g:"Present day", items:[
-    {id:"modern", name:"Modern borders", sub:"With country names · off while Nature restored shows", color:"--border", cert:"firm", on:true, info:"modern"},
+    {id:"modern", name:"Modern borders", sub:"With country names · with Nature restored, only outside the outline", color:"--border", cert:"firm", on:true, info:"modern"},
     {id:"disputed", name:"Disputed areas", sub:"Golan, East Jerusalem, Shebaa, Ḥalāʾib", color:"--border", cert:"uncertain", on:true, info:"modern"},
     {id:"cities", name:"Cities", sub:"Modern and classical names", color:"--ink", cert:"firm", on:true, info:null}
   ]}

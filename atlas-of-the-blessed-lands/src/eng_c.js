@@ -41,6 +41,9 @@ function addLabel(layer, lines, ll, o){
   if(o.cls && /\bsea\b/.test(o.cls) && !/small/.test(o.cls)) item.sea = true;   /* shown only where it crosses no outline */
   lbls.push(item); return item;
 }
+/* Version 557: with "Nature restored" the country names inside the version's outline are left out, and so is one outside whose letters would run into it */
+const natHides = (l, k) => { if(!NATURE_ON || !l.cty) return false; const m = l.room || (l.room = {}), g = NATURE_ON in m ? m[NATURE_ON] : (m[NATURE_ON] = natRoom(NATURE_ON)(l.v[0], l.v[1])), o = l.bbC && (l.bbC.main || l.bbC.full); return g < (o ? o.w/2 : 0)/k; };
+
 function addPoint(layer, ll, o){
   const g = ovMain.append('g').attr('class','pt').attr('data-sel', o.info||'');
   g.append('circle').attr('class','hit').attr('r',12);
@@ -132,8 +135,8 @@ function buildOverlay(){
   ISLAND_LBL.forEach(s=>addLabel('base', [[s[0]]], [s[1],s[2]], {cls:'phys isl', minK:s[3], pri:19}));
   HIST_LBL.forEach(s=>addLabel('histreg', [[s[0]], s[1]?[s[1],'arl','1.3em']:null], [s[2],s[3]], {cls:'hist', minK:s[4], subK:s[4]+0.5, pri:15, color:'--gold'}));
   PASSES.forEach(s=>addPoint('base', [s[1],s[2]], {sym:'pass', name:s[0], minK:s[3], anchor:s[4], cls:'small', pri:13, title:s[0]}));
-  COUNTRY_LBL.forEach(c=>addLabel('modernOn', [[c[0]]], [c[1],c[2]], {cls:'country', minK:c[3], pri:24}));
-  WORLD_LBL.forEach(c=>addLabel('modernOn', [[c[0]]], [c[1] < SHEET.w ? c[1] + 360 : c[1],c[2]], {cls:'country', minK:c[3], pri:25}));
+  COUNTRY_LBL.forEach(c=>{ addLabel('modern', [[c[0]]], [c[1],c[2]], {cls:'country', minK:c[3], pri:24}).cty = true; });
+  WORLD_LBL.forEach(c=>{ addLabel('modern', [[c[0]]], [c[1] < SHEET.w ? c[1] + 360 : c[1],c[2]], {cls:'country', minK:c[3], pri:25}).cty = true; });
   /* province (region) labels: smaller than the country name; zoomed far out each shows a short tag instead */
   const R = (layer, name, ar, ll, col, o) => { o = Object.assign({cls:'region', color:col, pri:2}, o||{});
     const tag = REGION_TAG[layer], mk = o.minK||0;
@@ -279,7 +282,6 @@ function applyLayers(){
   /* Versions 551 to 553: "Nature restored" goes with every version; earthV2 to earthV6 (Version 555; earthV5 before) stand for "that version or a larger one" */
   { const on = layerOn.earth && layerOn.caliphx && NAT_V.includes(XV) ? XV : null, n = NAT_V.indexOf(on); layerOn.earthOn = !!on; [1,2,3,4,5].forEach(i=>{ layerOn['earthV' + (i+1)] = n >= i; });
     if(on !== NATURE_ON){ NATURE_ON = on; WPATH.forEach(w=>{ if(w.lake) w.lv = -1; }); } wrapEl.classList.toggle('natureon', !!on);
-    if(!on) NAT_SHOW.clear(); NAT_HIDE.forEach(id=>{ const v = layerOn[id + 'On'] = !!layerOn[id] && (!on || NAT_SHOW.has(id)), cb = document.getElementById('ly-' + id); if(cb) cb.checked = v; });   /* Version 556: no modern borders in nature */
     document.querySelectorAll('[data-lyt="earth"]').forEach(b=>{ b.hidden = !NAT_V.includes(XV); }); }
   /* natural borders: the Libya variant goes with Complete V2, the far-east line with the Greater Caliphate */
   layerOn.natbMain = layerOn.natbAny;
@@ -467,7 +469,7 @@ function setArrow(A, mx, my, tx, ty, r0, r1){
 }
 /* a wide version (V2, V5, V6) seen whole is about the territory: the discs, cities and classical names wait until the reader zooms in */
 const QUIET_LBL = new Set(['base','caliph','caliphx','caliphv2','caliphv3','caliphnat','caliphnp','caliphnatx','caliphxe','caliphxc','natb','natbAny','natbMain','intl','intlAny','earthOn','earthV2','earthV3','earthV4','earthV5','earthV6']), QUIET_PTS = new Set(['haram','aqsa','caliphx','caliphxArwad','natb','natbAny']);
-const NAMED_LBL = new Set(['modernOn','cities','histreg']);
+const NAMED_LBL = new Set(['modern','cities','histreg']);
 /* the zoom at which the version on the map is seen whole in this frame */
 let WHOLE_K = {key:'', k:0};
 function wholeK(){ const key = XV + W + 'x' + H; if(WHOLE_K.key !== key){ const b = typeof wideBox === 'function' && WIDEV(XV) ? wideBox() : FOCUS[0].b; WHOLE_K = {key, v:XV, k:Math.max(WHOLE_K.v === XV ? WHOLE_K.k : 0 /* the frame may grow (full screen) while the view stays */, boundsT(b, W, H).k, XV === 'shj' ? boundsT(FOCUS[0].b, W, H, undefined, false, true).k : 0)}; }   /* V1 is also the view the page opens on, on a phone closer than the whole of it */ return WHOLE_K.k; }
@@ -671,7 +673,7 @@ function render(){
   /* 3. labels */
   const inView = b => b.x >= 10 && b.x+b.w <= W-10 && b.y >= 10 && b.y+b.h <= H-10;
   const priOf = l=>named && l.four ? -5 : l.pri;   /* right after the title */
-  const order = lbls.filter(l=>(l.layer==='base' || layerOn[l.layer]) && k >= l.minK && !(l.maxK && k >= l.maxK) && (!l.ptRef || l.ptRef.vis) && (!quiet || QUIET_LBL.has(l.layer) || (named && NAMED_LBL.has(l.layer))) && !(l.noNat && layerOn.earthOn) && !(clean && (CLEAN_LBL.has(l.layer) || l.point || l.noClean))).sort((a,b)=>priOf(a)-priOf(b));
+  const order = lbls.filter(l=>(l.layer==='base' || layerOn[l.layer]) && k >= l.minK && !(l.maxK && k >= l.maxK) && (!l.ptRef || l.ptRef.vis) && (!quiet || QUIET_LBL.has(l.layer) || (named && NAMED_LBL.has(l.layer))) && !(l.noNat && layerOn.earthOn) && !natHides(l, k) && !(clean && (CLEAN_LBL.has(l.layer) || l.point || l.noClean))).sort((a,b)=>priOf(a)-priOf(b));
   const shown = new Set();
   const setLate = ()=>{ late.splice(0).forEach(q=>{ if(placed.some(c=>c.four && q.x < c.x+c.w && q.x+q.w > c.x && q.y < c.y+c.h && q.y+q.h > c.y)){ q.p.vis = false; q.p.g.style('display','none'); } else placed.push(q); }); };
   for(const l of order){
