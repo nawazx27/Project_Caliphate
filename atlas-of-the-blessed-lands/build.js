@@ -50,7 +50,7 @@ const lakeR = orient(waterD.lakes.flatMap(l => l.polys)), seasR = orient(waterD.
 const waterJ = JSON.stringify(pack({rivers: waterD.rivers.map(b => ({z: b.z, c: b.c, parts: b.parts, lo: b.z < 2 ? loLines(b.parts) : []})), lakes: lakeR, lakesLo: loRings(lakeR), seas: seasR, seasLo: loRings(seasR)})).replace(/</g, '\\u003c');
 /* Version 551: "Nature restored" (tools/v551_nature.py): which of today's lake shores are left out while it shows (reservoirs, and lakes then drawn at full size) */
 const inRing = (x, y, r) => { let f = false; for(let i = 0, j = r.length-1; i < r.length; j = i++) if((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0]-r[i][0])*(y-r[i][1])/(r[j][1]-r[i][1]) + r[i][0]) f = !f; return f; };
-const natureJ = (() => { const N = JSON.parse(R('src/nature.json')), G = JSON.parse(R('src/nature_tiles.json')), off = {}, hit = new Set(); let i = 0;   /* Version 553: one set for all versions; every lake, marsh and picture carries a number telling its versions, added up (shj 1, me9 2, grm 4, tib 8, sup 16; Version 555: cau 32) */
+const natureJ = (() => { const N = JSON.parse(R('src/nature.json')), G = JSON.parse(R('src/nature_tiles.json')), off = {}, hit = new Set(); let i = 0;   /* Version 553: one set for all five versions; every lake, marsh and picture carries a number telling its versions (V1 1, V2 2, V3 4, V4 8, V5 16) */
   waterD.lakes.forEach(l => l.polys.forEach(p => { let b = 0; N.off.forEach((q, n) => { if(inRing(q[0], q[1], p[0])){ hit.add(n); b |= q[2]; } }); if(b) p.forEach((r, j) => { off[i + j] = b; }); i += p.length; }));
   if(hit.size !== N.off.length) throw new Error('src/nature.json: a lake to leave out was not found');
   const lo = {}; lakeR.map((r, n) => [r, off[n] || 0]).filter(q => rsize(q[0]) > 0.12 && rdp(q[0], LO_EPS).length > 3).forEach((q, n) => { if(q[1]) lo[n] = q[1]; });
@@ -83,7 +83,7 @@ const landLodJ = (() => {
   const cxD = caliphD[OPEN_KEY].polys.map(poly => poly.map(ringD).join('')).join(''), cxN = caliphD[OPEN_KEY].polys.flat().reduce((t, r) => t + r.length, 0);
   /* Version 508: the two coarse copies of EVERY version's outline come with the page, not only the opening one's, so the phone does not
      spend seconds after opening simplifying the other six outlines (long tasks that made the first taps slow) */
-  const cxs = ['shj', 'cau', 'me9', 'grm', 'tib', 'sup'].filter(k => caliphD[k]).map(k => { const d = caliphD[k].polys.map(poly => poly.map(ringD).join('')).join('');
+  const cxs = ['shj', 'me9', 'grm', 'tib', 'sup'].filter(k => caliphD[k]).map(k => { const d = caliphD[k].polys.map(poly => poly.map(ringD).join('')).join('');
     return {k, n:caliphD[k].polys.flat().reduce((t, r) => t + r.length, 0), lod:[simplifyD(d, 3), simplifyD(d, 0.8)].map(packD)}; });
   const sig = g.arcs.length + ':' + g.arcs.reduce((t, a) => t + a.length, 0);   /* Version 528: the page checks this (GEO_SIG in src/eng_b.js) instead of the length of the full land path, which it no longer makes at opening */
   return JSON.stringify({n:landD.length, sig, lod:[simplifyD(landD, 3), simplifyD(landD, 0.8)].map(packD), cx:{k:OPEN_KEY, n:cxN, lod:[simplifyD(cxD, 3), simplifyD(cxD, 0.8)].map(packD)}, cxs}).replace(/</g, '\\u003c');
@@ -103,7 +103,7 @@ let css = R('src/style.css').replace('__GRAIN__', 'data:image/png;base64,' + R('
 if(MIN){ const before = css.length; css = esb.transformSync(css, {loader:'css', minify:true, charset:'utf8', target:['chrome111', 'firefox113', 'safari16.2', 'ios16.2']}).code; console.log('css', before, '->', css.length); }
 let page = `<meta charset="utf-8">
 <title>Atlas of the Blessed Lands</title>
-<meta name="claude:search" content="An interactive map of the blessed lands of the Qur’an and hadith, with six outlines (V1 to V6) drawn by the author. Pan, zoom, search for a place, switch versions, layers and natural or internal lines, and read sourced notes. Looks like a printed parchment atlas with shaded hills. Also: Bilād al-Shām atlas, historical map, caliphate map.">
+<meta name="claude:search" content="An interactive map of the blessed lands of the Qur’an and hadith, with five outlines (V1 to V5) drawn by the author. Pan, zoom, search for a place, switch versions, layers and natural or internal lines, and read sourced notes. Looks like a printed parchment atlas with shaded hills. Also: Bilād al-Shām atlas, historical map, caliphate map.">
 ${fonts}
 <style>
 ${css}

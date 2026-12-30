@@ -120,8 +120,8 @@ const waterPath = (g, cls, lo, full, minK) => { const el = g.append('path').attr
 /* Versions 551 to 553: "Nature restored", a layer of every version (Nawaz: "Do a natural earth for all versions accurately"): the version as if every human damage were undone.
    The green cover is one set of pictures beside the page for all five (nature/a for the whole view, nature/b close in; drawNature in src/eng_c.js), fetched when the layer is first
    switched on and clipped to the outline. The marshes, and the lakes at full size, are shapes; the reservoirs are left out of the lakes while it shows. Every one of them carries a
-   number telling its versions, added up (NAT_BIT) */
-let NATURE_ON = null; const NATURE = JSON.parse(document.getElementById('nature').textContent), NAT_V = ['shj','cau','me9','grm','tib','sup'], NAT_BIT = {shj:1, me9:2, grm:4, tib:8, sup:16, cau:32}, natBit = () => NAT_BIT[NATURE_ON];   /* NATURE_ON: the version it shows with, or null */
+   number telling its versions, added up (NAT_BIT: V1 1, V2 2, V3 4, V4 8, V5 16) */
+let NATURE_ON = null; const NATURE = JSON.parse(document.getElementById('nature').textContent), NAT_V = ['shj','me9','grm','tib','sup'], NAT_BIT = {shj:1, me9:2, grm:4, tib:8, sup:16}, natBit = () => NAT_BIT[NATURE_ON];   /* NATURE_ON: the version it shows with, or null */
 /* Versions 556 and 557 (Nawaz: "In nature mode... turn off modern borders", then "Only borders inside caliphates"): while "Nature restored" shows, the modern borders and the country names are left out
    inside the version's outline and stay outside it. The border lines are cut once per version and kept (natCut), so a redraw draws less than on the everyday map and needs no clip path.
    The disputed areas (all inside every version) are hidden by the style sheet */
@@ -157,7 +157,7 @@ const gFill = world.append('g').attr('clip-path','url(#landclip)');
 waterPath(world, 'oldsea', ()=>ringsD(WATER.seasLo), ()=>ringsD(WATER.seas));
 TRACED_R.filter(r=>r.area && !r.lake).forEach(r=>waterPath(world, 'oldsea', ()=>ringsD(r.lo), ()=>ringsD(r.parts)).attr('data-river', r.k).append('title').text(r.n));
 /* today's lakes and reservoirs, from OpenStreetMap where the versions reach (Version 534) with the Aral as it is today (Version 533, tools/v533_aral_current.py), from Natural Earth elsewhere */
-const ARAL_R = TRACED_R.filter(r=>r.lake).flatMap(r=>r.polys.flat()), lakesNow = (L, lv)=>{ if(!NATURE_ON) return ringsD(L.concat(ARAL_R)); const o = lv ? NATURE.off : NATURE.offLo, b = natBit(); return ringsD(L.filter((r, i)=>!(o[i] & b)).concat(natSet(NATURE.lakes), b & 33 ? ARAL_R : [])); }, lakeLo = ()=>lakesNow(WATER.lakesLo, 0), lakeFull = ()=>lakesNow(WATER.lakes, 1);
+const ARAL_R = TRACED_R.filter(r=>r.lake).flatMap(r=>r.polys.flat()), lakesNow = (L, lv)=>{ if(!NATURE_ON) return ringsD(L.concat(ARAL_R)); const o = lv ? NATURE.off : NATURE.offLo, b = natBit(); return ringsD(L.filter((r, i)=>!(o[i] & b)).concat(natSet(NATURE.lakes), b > 1 ? [] : ARAL_R)); }, lakeLo = ()=>lakesNow(WATER.lakesLo, 0), lakeFull = ()=>lakesNow(WATER.lakes, 1);
 waterPath(world.append('g'), 'lake', lakeLo, lakeFull);
 /* lakes ringed inside their shores like the seas (an engraved water line just within the shore) */
 const lakeRings = world.append('g').attr('clip-path','url(#lakeclip)');
@@ -363,7 +363,7 @@ const NAT_B = [[-18.5,-3.5],[83.0,46.5]];   /* the whole ring, from Saint-Louis 
   /* Version 123: V2's full path is built when first needed too (the opening view uses the coarse copies made by build.js) */
   CX.d = {};
   const lazyD = (k, f) => Object.defineProperty(CX.d, k, {configurable:true, enumerable:true, get(){ const v = f(); Object.defineProperty(CX.d, k, {value:v, enumerable:true}); return v; }});
-  lazyD('full', ()=>dOf(CALIPH.x)); lazyD('v2', ()=>dOf(CALIPH.v2)); lazyD('v3', ()=>dOf(CALIPH.x3)); lazyD('me', ()=>dOf(CALIPH.me)); lazyD('me2', ()=>dOf(CALIPH.me2)); lazyD('me8', ()=>dOf(CALIPH.me8)); lazyD('me9', ()=>dOf(CALIPH.me9)); lazyD('af', ()=>dOf(CALIPH.af)); lazyD('eu', ()=>dOf(CALIPH.eu)); lazyD('ca', ()=>dOf(CALIPH.ca)); lazyD('sah', ()=>dOf(CALIPH.sah)); lazyD('sas', ()=>dOf(CALIPH.sas)); lazyD('rom', ()=>dOf(CALIPH.rom)); lazyD('shj', ()=>dOf(CALIPH.shj)); lazyD('cau', ()=>dOf(CALIPH.cau)); lazyD('grm', ()=>dOf(CALIPH.grm)); lazyD('sup', ()=>dOf(CALIPH.sup)); lazyD('tib', ()=>dOf(CALIPH.tib)); lazyD('arb', ()=>dOf(CALIPH.arb));
+  lazyD('full', ()=>dOf(CALIPH.x)); lazyD('v2', ()=>dOf(CALIPH.v2)); lazyD('v3', ()=>dOf(CALIPH.x3)); lazyD('me', ()=>dOf(CALIPH.me)); lazyD('me2', ()=>dOf(CALIPH.me2)); lazyD('me8', ()=>dOf(CALIPH.me8)); lazyD('me9', ()=>dOf(CALIPH.me9)); lazyD('af', ()=>dOf(CALIPH.af)); lazyD('eu', ()=>dOf(CALIPH.eu)); lazyD('ca', ()=>dOf(CALIPH.ca)); lazyD('sah', ()=>dOf(CALIPH.sah)); lazyD('sas', ()=>dOf(CALIPH.sas)); lazyD('rom', ()=>dOf(CALIPH.rom)); lazyD('shj', ()=>dOf(CALIPH.shj)); lazyD('grm', ()=>dOf(CALIPH.grm)); lazyD('sup', ()=>dOf(CALIPH.sup)); lazyD('tib', ()=>dOf(CALIPH.tib)); lazyD('arb', ()=>dOf(CALIPH.arb));
   CX.clip = sdefs.append('clipPath').attr('id','caliphxclip').append('path').attr('d', '');
   const gx = layerG(gEdges, 'caliphx');
   const openx = e=>{ e.stopPropagation(); select('caliphx'); };
@@ -372,7 +372,7 @@ const NAT_B = [[-18.5,-3.5],[83.0,46.5]];   /* the whole ring, from Saint-Louis 
   CX.line = gx.append('g').attr('clip-path','url(#landclip)').append('path').attr('class','caliphx-line').attr('d', '');
   gEdges.node().insertBefore(gx.node(), g.node());
   const xl = {}, src = {full:CALIPH.x, v2:CALIPH.v2};
-  src.v3 = CALIPH.x3; src.me = CALIPH.me; src.me2 = CALIPH.me2; src.me8 = CALIPH.me8; src.me9 = CALIPH.me9; src.af = CALIPH.af; src.eu = CALIPH.eu; src.ca = CALIPH.ca; src.sah = CALIPH.sah; src.sas = CALIPH.sas; src.rom = CALIPH.rom; src.shj = CALIPH.shj; src.cau = CALIPH.cau; src.grm = CALIPH.grm; src.sup = CALIPH.sup; src.tib = CALIPH.tib; src.arb = CALIPH.arb;
+  src.v3 = CALIPH.x3; src.me = CALIPH.me; src.me2 = CALIPH.me2; src.me8 = CALIPH.me8; src.me9 = CALIPH.me9; src.af = CALIPH.af; src.eu = CALIPH.eu; src.ca = CALIPH.ca; src.sah = CALIPH.sah; src.sas = CALIPH.sas; src.rom = CALIPH.rom; src.shj = CALIPH.shj; src.grm = CALIPH.grm; src.sup = CALIPH.sup; src.tib = CALIPH.tib; src.arb = CALIPH.arb;
   /* Version 119: while zoomed out the outline is drawn from a coarser copy, as the coastline is (same steps and tolerances, under a pixel
      on screen); the outline has grown to about 46,000 points, and painting all of them at the whole-region view was most of a redraw */
   CX.lodC = {};

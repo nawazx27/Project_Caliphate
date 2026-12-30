@@ -2971,3 +2971,9 @@ Still waiting for a yes or no: Greater Iran for V1 (offered as a preview).
 - Offered: Mombasa's corner of Kenya and southern Burundi whole (he asked for both in Versions 481 and 483 on the earlier V2).
 - "Nature restored": the DR Congo and CAR land had no class; tools/v559_nature_add.py fetched the missing cover and heights and classed it by the same rules (they give the old classes back 100%); six pictures redrawn (nature/a 1_0, 1_1; nature/b 3_4, 3_5 (new land), 4_5, 5_2).
 - Texts of V2 rewritten; check.js errors []; looked at on desktop and phone, and close in with nature on and off.
+
+## Version 560: V2 (cau) deleted; FIVE versions again (Nawaz: "Delete current v2")
+- The V2 of Versions 555 to 559 (V1 with Azerbaijan, Georgia, Armenia and the whole Nile, 14.4 million km2) is taken off the page with its data, texts, search entry and nature note. Its shape and its tools (v555_new_v2, v555_v2_caucasus, v555_nature_six, v559_v2_shape_out, v559_nature_add) are only in git, at 371086a: to bring it back, take src/caliph.json's `cau`, the texts and the tools from there.
+- Versions now: V1 shj, V2 me9, V3 grm (Grand Caliphate), V4 tib, V5 sup (Super Caliphate). Links #outline-v1 to v5 and #nature-restored-v1 to v5; #outline-v6 opens V5. No other outline changed (compared with Version 559: identical).
+- Kept: the border work of Versions 556 and 557. The nature pictures are those of Version 557 again. Lake Albert: only V1 lacks it.
+- check.js errors []; V1, V2, V2 and V5 with nature restored, and V2 on the phone looked at.
