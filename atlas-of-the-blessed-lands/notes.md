@@ -2926,3 +2926,22 @@ Nawaz: "Update using context7" (as for Version 530). Read there: d3 7.9.2 (zoom)
 - build.js: css target chrome111/firefox113/safari16.2/ios16.2, so esbuild adds missing -webkit- forms; it added one, the blur behind the map key.
 - NOT updated: Playwright (1.63; 1.66 exists), it must match the browser in the cloud machine.
 Checked: check.js errors []; eight views pixel for pixel as Version 553; drag, wheel, pinch and swipes end in a sharp map with and without scheduler.
+
+## Version 555 (2026-12-30): a new V2 (V1 + Azerbaijan, Georgia, Armenia); six versions now
+
+Nawaz: "Preview whole Azerbaijan, Georgia and Armenia in v1", "Natural version", then "Make this the new v2".
+- Read as in Versions 291, 411 and 455: a NEW version goes in as V2, V1 stays as it is, and the larger ones move up one; nothing is lost. If he meant "in place of the old V2", hide me9 as Version 521 did.
+- Now: V1 shj 12.4M, V2 cau 12.6M (new), V3 me9 30.4M, V4 grm (the Grand Caliphate) 37.7M, V5 tib 41.2M, V6 sup (the Super Caliphate) 46.1M km2.
+- CALIPH.cau (tools/v555_v2_caucasus.py): V1 + Azerbaijan, Georgia (with Abkhazia and South Ossetia) and Armenia, each whole, + the coast to Derbent, the only land inside the red line of his
+  Whole Azerbaijan map (Version 496) that the four countries and Iran do not hold (2,933 km2). 12,562,305 km2, 188,257 more than V1; no gap, nothing of V1 lost. The same shape as the preview.
+  It is built from V1: RUN tools/v555_v2_caucasus.py, tools/v386_areas_ellipsoid.py and tools/v555_nature_six.py AGAIN AFTER ANY CHANGE OF V1. No Lake Albert, as in V1.
+- V2 is not wholly inside V3: like V1 it holds central Albania, North Macedonia and southern Bulgaria, which me9 does not (Versions 548 to 550); in the Caucasus only 4.4 km2 of border slivers differ.
+- Page text by tools/v555_new_v2.py (run once): buttons, versions paragraph, notes, search entries, links (#outline-v2 = cau, #outline-v3 = me9 and so on; also #outline-caucasus, -azerbaijan, -georgia, -armenia).
+- V2's note: what is added; Whole Azerbaijan named as a modern nationalist idea (1990s), not a source; al-Istakhri p. 108 and Ibn Hawqal 2:331 (Armenia, al-Ran and Azerbaijan one region on one map),
+  al-Muqaddasi 1:374 (its towns and capitals), Yaqut 2:35 (Tiflis by treaty under Uthman), al-Istakhri p. 112 (the king of the Abkhaz on its edges), read in Qaf and linked.
+- "Nature restored" for V2: bit 32 (NAT_BIT in src/eng_b.js), so the others keep theirs; no picture changed. Forest 7, woodland 23, grass 11, shrubs 8, desert 48%; of the added land forest 54, woodland 26,
+  grass 18. Lake Sevan at its old level (moved from me9's note to V2's), Mingachevir and Shamkir dam lakes gone. New names: East Caucasian tur, goitered gazelle, leopard. The layers earthV2 to earthV5 are now
+  earthV3 to earthV6; earthV2 = the new V2 or larger. Notes INFO.earth, earth2 to earth6.
+Checked: check.js errors []; the maps of V1 and of the old V2 to V5 (now V3 to V6), plain and with nature, pixel for pixel as Version 554 except for the row of buttons; buttons, search, links and notes on
+desktop and phone. The posters were not redrawn (they carry the old numbers).
+Still waiting for a yes or no: Greater Iran for V1 (offered as a preview).

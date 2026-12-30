@@ -81,6 +81,6 @@ if __name__=='__main__':
         for r,n,g in p.imap_unordered(band,[(r,min(H,r+st)) for r in range(0,H,st)]): N[r:r+st]=n; K0[r:r+st]=g
     MSK=np.load(D+'mask.npy'); N[~(K0&(MSK>0))]=255; np.save(D+'cls.npy',N)
     w=1.1132**2*np.cos(np.radians(Y1-(np.arange(H)+.5)/s)); sh={}
-    for b,v in enumerate(('shj','me9','grm','tib','sup')):
+    for b,v in enumerate(('shj','me9','grm','tib','sup','cau')):   # Version 555: the new V2 (cau) has the sixth bit, 32, so the others keep theirs
         m=(MSK>>b&1>0)&(N<255); a=[float(((N==i)&m).sum(1)@w) for i in range(11)]; t=sum(a); sh[v]={NM[i]:round(100*q/t,2) for i,q in enumerate(a)}; print(v,round(t/1e6,2),sh[v])
     json.dump(sh,open(D+'share.json','w'))
