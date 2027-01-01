@@ -583,20 +583,21 @@ function render(){
   sandPat.attr('patternTransform', sc); lavaPat.attr('patternTransform', sc);
   hSham.attr('patternTransform', `${sc} rotate(45)`); hHijaz.attr('patternTransform', `${sc} rotate(-45)`); hFil.attr('patternTransform', `${sc} rotate(30)`); hMisr.attr('patternTransform', `${sc} rotate(90)`); hDisp.attr('patternTransform', `${sc} rotate(-30)`);
   waterLOD(k); drawRelief(k); drawNature(k);
-  { const lv = k < 0.25 ? 0 : k < 0.6 ? 1 : k < 1.5 ? 2 : 3; if((VIEW_SET || landLv < 0) && lv !== landLv){ landLv = lv; landMP.attr('d', landLOD(lv)); } }   /* coarser land outline while zoomed out */
-  if(CX.clip){ const key = CX.lk2(); if(key !== CX.lk){ CX.lk = key; const dd = CX.lod(XK(), cxLv()); CX.clip.attr('d', dd); CX.wash.attr('d', dd); if(CX.dim) CX.dim.attr('d', CX.DIM_SHEET + dd); } }   /* the outline's clip and wash follow its level of detail */
+  { const lv = k < 0.25 ? 0 : k < 0.6 ? 1 : k < 1.5 ? 2 : 3; if((VIEW_SET || landLv < 0) && lv !== landLv){ landLv = lv; landMP.attr('d', landLOD(lv)); landLoP.attr('d', wlLOD(lv)); } }   /* coarser land outline while zoomed out */
+  if(CX.clip){ const key = CX.lk2(); if(key !== CX.lk){ CX.lk = key; const dd = CX.seen('fill', XK(), cxLv()); CX.clip.attr('d', dd); CX.wash.attr('d', dd); if(CX.dim) CX.dim.attr('d', CX.DIM_SHEET + dd); } }   /* the outline's clip and wash follow its level of detail */
   gWL.style('display', k < 6 && !LIGHT ? null : 'none');   /* the simplified coast would drift from the real one close in */
   BORD.els[0].style('display', LIGHT ? 'none' : null);   /* the border halo goes too in a light redraw */
   lakeRings.style('display', LIGHT ? 'none' : null); engrRect.style('display', LIGHT ? 'none' : null);   /* and the lake rings and the engraved sea (Version 228) */
   /* borders and outlines: the whole line when far out, only the stretch near the view close in */
   { const close = k >= 0.9, vx0 = T.invertX(-OX), vx1 = T.invertX(W+OX), vy0 = T.invertY(-OY), vy1 = T.invertY(H+OY);
-    CLIPS.forEach(c=>{ const key = c.key();
+    const fk = fineNow(k, vx0, vy0, vx1, vy1);   /* Version 562 */
+    CLIPS.forEach(c=>{ const key = c.key() + (FINE && c.fine ? '|' + fk : '');
       if(!close){ if(c.state !== 'full' || c.k0 !== key){ c.state = 'full'; c.k0 = key; const d = c.full(); c.els.forEach(el=>el.attr('d', d)); } return; }
       const b = c.box;
       if(c.state === 'clip' && c.k0 === key && b && vx0 >= b[0] && vx1 <= b[2] && vy0 >= b[1] && vy1 <= b[3]) return;
       const mx = (vx1 - vx0)*0.5, my = (vy1 - vy0)*0.5;
       c.box = [vx0-mx, vy0-my, vx1+mx, vy1+my]; c.state = 'clip'; c.k0 = key;
-      const d = clipD(c.lines(), c.box[0], c.box[1], c.box[2], c.box[3]); c.els.forEach(el=>el.attr('d', d));
+      let L = FINE && c.fine ? c.fine() : c.lines(); if(c.min) L = seenL(L, 1/kStep(), c.min); const d = clipD(L, c.box[0], c.box[1], c.box[2], c.box[3]); c.els.forEach(el=>el.attr('d', d));
     }); }
   /* very close in, every other long path is cut to the area near the view too (see parseD in part B) */
   { const deep = k >= 1.5;   /* Version 528: from the zoom where the full-detail coast is drawn (it was 20) */
@@ -604,13 +605,19 @@ function render(){
       const ok = el => { if(skip.has(el) || el.classList.contains('grat')) return false; for(let a = el.parentNode; a && a !== svgEl; a = a.parentNode){ if(a.getAttribute && a.getAttribute('transform') && a !== world.node()) return false; } return !el.getAttribute('transform'); };
       world.node().querySelectorAll('path').forEach(el=>{ if(ok(el)) DEEP.els.push(el); });
       sdefs.node().querySelectorAll('clipPath path').forEach(el=>DEEP.els.push(el));
-      const lp = document.getElementById('landMP'); if(lp) DEEP.els.push(lp); }
+      const lp = document.getElementById('landMP'); if(lp) DEEP.els.push(lp); DEEP.els.push(landLoP.node()); }
     const vx0 = T.invertX(-OX), vx1 = T.invertX(W+OX), vy0 = T.invertY(-OY), vy1 = T.invertY(H+OY);
     const b = DEEP.box, inBox = b && vx0 >= b[0] && vx1 <= b[2] && vy0 >= b[1] && vy1 <= b[3];
-    if(deep && !(DEEP.on && inBox)){
+    const fk = (FINE ? FINE.key : '') + '|' + kStep();
+    if(deep && !(DEEP.on && inBox && DEEP.fk === fk)){ DEEP.fk = fk; const cxEl = CX.clip && CX.clip.node(), dimEl = CX.dim && CX.dim.node(), washEl = CX.wash && CX.wash.node(), lndEl = landMP.node(), cut = r => clipPathD(r, DEEP.box[0], DEEP.box[1], DEEP.box[2], DEEP.box[3]);
+      if(cxEl){ const cur = cxEl.getAttribute('d'); if(cur !== cxEl.__dc){ cxEl.__d0 = cur; cxEl.__rings = undefined; } }
       const mx = (vx1 - vx0)*0.75, my = (vy1 - vy0)*0.75; DEEP.box = [vx0-mx, vy0-my, vx1+mx, vy1+my]; DEEP.on = true;
       for(const el of DEEP.els){ const cur = el.getAttribute('d');
         if(cur !== el.__dc){ el.__d0 = cur; el.__rings = undefined; }
+        /* Version 562: the land and the outline from the fine coast where it has arrived; the fade outside the outline is cut to the view too (its sheet, with the outline cut out of it) */
+        if(el === dimEl || el === cxEl || el === washEl || FINE && el === lndEl){
+          const r = FINE ? (el === lndEl ? FINE.land() : FINE.outline(XK())) : cxEl.__rings || (cxEl.__rings = parseD(cxEl.__d0 || cxEl.getAttribute('d'))); if(!r) continue; const w2 = 2/kStep(), big = el === lndEl ? r : r.filter(q => Math.max(q.bb[2] - q.bb[0], q.bb[3] - q.bb[1]) >= w2);
+          const d = (el === dimEl ? CX.DIM_SHEET : '') + cut(big); el.__dc = d; el.setAttribute('d', d); continue; }
         if(el.__rings === undefined) el.__rings = parseD(el.__d0);
         if(!el.__rings) continue;
         const d = clipPathD(el.__rings, DEEP.box[0], DEEP.box[1], DEEP.box[2], DEEP.box[3]); el.__dc = d; el.setAttribute('d', d); }
@@ -808,6 +815,57 @@ function boundsT(b, w, h, pad, wide, fitH){
   return d3.zoomIdentity.translate(tx, ty).scale(k);
 }
 const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const DEEP = {els:null, box:null, on:false};   /* paths cut to the view when very close in */
+/* Version 562: the fine coast. The page itself carries every coast and every island from 0.08 km2 up, true to a few hundred metres (OpenStreetMap, tools/v562_coast). Close in,
+   coast/ adds the whole coastline to about 15 metres and every islet OpenStreetMap has, in squares of 5 degrees. A square holds lines only, each with what lies on its left and right (country and
+   outlines), so the land, the outline of any version and the country borders all come from the same lines and always meet. Until a square has arrived, or if it cannot, the page's own coast stays. */
+const CI = JSON.parse(document.getElementById('coastindex').textContent), FQ = 1.2345, FG = 5e-5, FCELL = new Map(), FFILE = new Map();
+let FINE = null, finRaf = 0;
+window.__coast = ([n, corner, ls, s]) => { let i = 0; const num = () => { let v = 0, sh = 0, c; do { c = s.charCodeAt(i++) - 63; v |= (c & 0x1f) << sh; sh += 5; } while(c >= 0x20); return v & 1 ? ~(v >> 1) : v >> 1; };
+  const [X, Y] = n.split('_').map(Number), ox = Math.round((X + FQ)/FG), oy = Math.round((Y + FQ)/FG), arcs = [];
+  while(i < s.length){ const l = ls[num()], r = ls[num()], m = num(), p = new Float64Array(2*m); let x = ox, y = oy, a = 0;
+    for(let j = 0; j < m; j++){ x += num(); y += num(); if(!j) a = [x, y]; const q = P([x*FG, y*FG]); p[2*j] = q[0]; p[2*j+1] = q[1]; }
+    arcs.push({l, r, p, a, b:[x, y]}); }
+  FCELL.set(n, {corner, arcs}); };
+const fineFile = i => { let f = FFILE.get(i); if(!f){ f = {i, tries:0, ok:false, again:0}; FFILE.set(i, f); fineLoad(f); } return f; };
+function fineLoad(f){ clearTimeout(f.again); f.again = 0; f.tries++; const el = document.createElement('script'); el.async = true; el.src = 'coast/' + CI.files[f.i] + '.js';
+  el.onload = () => { f.ok = true; el.remove(); if(!finRaf) finRaf = setTimeout(()=>{ finRaf = 0; if(!MOVING) update(); }, 60); };
+  el.onerror = () => { el.remove(); if(f.tries < 9) f.again = setTimeout(fineLoad, Math.min(60000, 1000 * 2**f.tries), f); }; document.head.appendChild(el); }
+const fineAgain = () => { if(!document.hidden) FFILE.forEach(f => { if(!f.ok && (f.again || f.tries > 8)){ f.tries = 0; fineLoad(f); } }); };
+addEventListener('online', fineAgain); document.addEventListener('visibilitychange', fineAgain);
+/* the squares under a box of the map, as one sheet of lines; null while one of them is missing */
+function fineSheet(x0, y0, x1, y1){
+  const a = invP([x0, y1]), b = invP([x1, y0]), ci = v => Math.floor((v - FQ)/5)*5, i0 = ci(a[0]), i1 = ci(b[0]), j0 = Math.max(-85, ci(a[1])), j1 = Math.min(80, ci(b[1])), key = [i0, j0, i1, j1].join();
+  if(FINE && FINE.key === key) return FINE;
+  let ok = true; const cells = [];
+  for(let i = i0; i <= i1; i += 5) for(let j = j0; j <= j1; j += 5){ const n = i + '_' + j, c = CI.cells[n]; if(c === undefined || c < 0){ cells.push({corner:c === undefined ? 0 : -1 - c, arcs:[]}); continue; }
+    const f = fineFile(c); if(f.ok) cells.push(FCELL.get(n)); else ok = false; }
+  if(!ok) return null;
+  const g = v => Math.round((v + FQ)/FG), box = [g(i0), g(j0), g(i1 + 5), g(j1 + 5)], arcs = cells.flatMap(c => c.arcs), cache = new Map();
+  /* closed rings around everything a test accepts: its lines are joined end to end, and along the sheet's edge where they leave it */
+  const rings = (k, t) => { if(cache.has(k)) return cache.get(k);
+    const L = [], from = new Map(), W = box[2] - box[0], H = box[3] - box[1], id = q => q[0]*1e8 + q[1];
+    for(const c of arcs){ const u = t(c.l), v = t(c.r); if(u === v) continue; const o = u ? {p:c.p, a:c.a, b:c.b, f:true} : {p:c.p, a:c.b, b:c.a, f:false}; L.push(o); const q = id(o.a), m = from.get(q); m ? m.push(o) : from.set(q, [o]); }
+    /* places on the edge, counted anticlockwise from the south-west corner */
+    const at = q => q[1] === box[1] ? q[0] - box[0] : q[0] === box[2] ? W + q[1] - box[1] : q[1] === box[3] ? W + H + box[2] - q[0] : q[0] === box[0] ? 2*W + H + box[3] - q[1] : -1;
+    const bal = new Map(); for(const o of L){ for(const [q, d] of [[o.a, 1], [o.b, -1]]){ const e = at(q); if(e >= 0) bal.set(e, (bal.get(e) || 0) + d); } }
+    const starts = [...bal].filter(e => e[1] > 0).map(e => e[0]).sort((m, n) => m - n), corner = [[W, [box[2], box[1]]], [W + H, [box[2], box[3]]], [2*W + H, [box[0], box[3]]], [2*(W + H), [box[0], box[1]]]];
+    const xy = q => P([q[0]*FG, q[1]*FG]), ptAt = e => e <= W ? [box[0] + e, box[1]] : e <= W + H ? [box[2], box[1] + e - W] : e <= 2*W + H ? [box[2] - (e - W - H), box[3]] : [box[0], box[3] - (e - 2*W - H)];
+    const out = [], close = a => { let u0 = 1/0, v0 = 1/0, u1 = -1/0, v1 = -1/0; for(let i = 0; i < a.length; i += 2){ if(a[i] < u0) u0 = a[i]; if(a[i] > u1) u1 = a[i]; if(a[i+1] < v0) v0 = a[i+1]; if(a[i+1] > v1) v1 = a[i+1]; } out.push({a:Float64Array.from(a), z:true, bb:[u0, v0, u1, v1]}); };
+    for(const s0 of L){ if(s0.u) continue; const a = []; let o = s0, n = 0;
+      while(o && !o.u && n++ < 1e5){ o.u = true; const p = o.p; if(o.f) for(let i = 0; i < p.length; i++) a.push(p[i]); else for(let i = p.length - 2; i >= 0; i -= 2) a.push(p[i], p[i+1]);
+        const nx = (from.get(id(o.b)) || []).find(q => !q.u); if(nx){ o = nx; continue; }
+        const e = at(o.b); if(e < 0 || (from.get(id(o.b)) || []).includes(s0) || !starts.length) break;
+        let s = starts.find(v => v > e); const wrap = s === undefined; if(wrap) s = starts[0];
+        for(const [v, c] of corner) if(wrap ? v > e : v > e && v < s) a.push(...xy(c)); if(wrap) for(const [v, c] of corner) if(v < s) a.push(...xy(c));
+        const q = ptAt(s); a.push(...xy(q)); o = (from.get(id(q)) || []).find(z => !z.u); }
+      if(a.length > 4) close(a); }
+    if(!starts.length && t(cells[0].corner)) close([[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]].flatMap(xy));
+    cache.set(k, out); return out; };
+  const bit = k => 1 << ['shj', 'me9', 'grm', 'tib', 'sup'].indexOf(k), cn = l => CI.names[(l >> 5) - 1];
+  return {key, land:() => rings('land', l => l > 0), outline:k => { const b = bit(k); return rings(k, l => (l & b) > 0); }, edge:k => { const b = bit(k); return arcs.filter(c => (c.l & b) !== (c.r & b)).map(c => c.p); },
+    borders:k => { const b = k ? bit(k) : 0; return arcs.filter(c => c.l && c.r && cn(c.l) !== cn(c.r) && !(c.l & c.r & b)).map(c => c.p); }};
+}
+function fineNow(k, x0, y0, x1, y1){ const mx = (x1 - x0)*.8, my = (y1 - y0)*.8; FINE = CI && k >= Math.max(6, W/130) ? fineSheet(x0 - mx, y0 - my, x1 + mx, y1 + my) : null; return FINE ? FINE.key : ''; }
+const DEEP = {els:null, box:null, on:false, fk:''};   /* paths cut to the view when very close in */
 let chipNext = null;   /* the Go-to chip whose view go() is about to show; every other chip goes dark */
 function go(b, wide, fitH){ try { const c = chipNext; chipNext = null; focusBtns.forEach((x,j)=>x.classList.toggle('on', j === c)); } catch(e){} const t = boundsT(b, W, H, undefined, wide, fitH); sheetShift = sheetInset/2; wheelTarget = null; if(reduced) wrapSel.call(zoom.transform, t); else wrapSel.transition().duration(850).call(zoom.transform, t); }

@@ -31,7 +31,12 @@ const pack = o => Array.isArray(o) ? (isRing(o) && at3(o) ? encRing(o) : o.map(p
    the full data stays in src/caliph.json */
 const HIDDEN_OUTLINES = ['sas', 'sah', 'af', 'eu', 'x', 'x3', 'me', 'me8', 'ca', 'rom', 'v2', 'me2', 'arb'];   /* Version 521: V2 (arb, the whole-Nile version) removed at the author's request; data kept; V3-V6 renumbered V2-V5 */   /* Version 517: V3 (me2, the heartland) removed at the author's request; data kept; V4-V7 renumbered V3-V6 */   /* Version 326: V6 (v2, the Super Caliphate) removed at the author's request; data kept */   /* Version 312: V6 (rom, the Mediterranean version) removed at the author's request; the Super Caliphate already holds it and becomes V6 */   /* Version 296: V2 (me8) and V4 (ca) removed at the author's request */   /* Version 283: CALIPH.sas is now the V5 of the Indian subcontinent (the old V5 shape stays in tools/data/v5_shape_v276.json) */
 const caliphPage = Object.fromEntries(Object.entries(caliphD).map(([k, v]) => [k, HIDDEN_OUTLINES.includes(k) && v && v.polys ? Object.assign({}, v, {polys: []}) : v]));
-const caliphJ = JSON.stringify(pack(caliphPage)).replace(/</g, '\\u003c');
+/* Version 562: most rings (islands above all) are the same in several outlines: each different ring goes into the page once (ringPool) and the outlines name it by number */
+const caliphP = pack(caliphPage), ringPool = [], ringNo = new Map();
+for(const v of Object.values(caliphP)) if(v && typeof v === 'object' && !Array.isArray(v) && Array.isArray(v.polys) && v.polys.length > 50) v.polys = {ix: v.polys.map(p => p.map(r => { if(!ringNo.has(r)){ ringNo.set(r, ringPool.length); ringPool.push(r); } return ringNo.get(r); }))};
+caliphP.ringPool = ringPool;
+const caliphJ = JSON.stringify(caliphP).replace(/</g, '\\u003c');
+const coastJ = fs.existsSync(__dirname + '/src/coast_index.json') ? R('src/coast_index.json').replace(/</g, '\\u003c') : 'null';   /* Version 562: which file of coast/ holds the fine coast of each 5-degree square (tools/v562_coast) */
 /* Version 534: every river and lake comes with a simpler copy ("lo") for the zoomed-out views, made here once (Douglas-Peucker in the map's own projection, so it is even at every latitude) */
 const mercY = lat => Math.log(Math.tan(Math.PI/4 + lat*Math.PI/360))*180/Math.PI;
 const rdp = (r, eps) => { const n = r.length; if(n < 3) return r; const X = r.map(q => q[0]), Y = r.map(q => mercY(q[1])), keep = new Uint8Array(n); keep[0] = keep[n-1] = 1; const st = [0, n-1], e2 = eps*eps;
@@ -70,13 +75,17 @@ const landLodJ = (() => {
   const proj0 = d3n.geoMercator().fitSize([1000,1000], {type:"MultiPoint", coordinates:[[27,9],[61,41]]});
   const PX0 = proj0([0, 0])[0], PXK = proj0([1, 0])[0] - PX0, proj = ll => [PX0 + ll[0]*PXK, proj0([0, ll[1]])[1]];   /* Version 545: as in src/eng_b.js, plain past 180 */
   const t = g.transform, sx = t ? t.scale[0] : 1, sy = t ? t.scale[1] : 1, tx = t ? t.translate[0] : 0, ty = t ? t.translate[1] : 0;
-  const geoP = {type:'Topology', objects:g.objects, arcs:g.arcs.map(arc => { let x = 0, y = 0;
-    return arc.map(p => { if(t){ x += p[0]; y += p[1]; } else { x = p[0]; y = p[1]; } return proj([x*sx + tx, y*sy + ty]); }); })};
+  const projT = (g, t) => { const sx = t ? t.scale[0] : 1, sy = t ? t.scale[1] : 1, tx = t ? t.translate[0] : 0, ty = t ? t.translate[1] : 0; return {type:'Topology', objects:g.objects, arcs:g.arcs.map(arc => { let x = 0, y = 0;
+    return arc.map(p => { if(t){ x += p[0]; y += p[1]; } else { x = p[0]; y = p[1]; } return proj([x*sx + tx, y*sy + ty]); }); })}; };
+  const geoP = projT(g, t);
   const landD = d3n.geoPath()(tj.merge(geoP, geoP.objects.countries.geometries));
+  /* Version 562: a phone opens between the two (k 0.6 to 1.5), so that copy comes ready-made too, and so does the coast the water lines follow */
+  const seenD = new Function(grab('function seenD(', 'const seenL =') + 'return seenD;')(), gl = baseMap('landlo.json'), glP = projT(gl, gl.transform), loD = d3n.geoPath()(tj.merge(glP, glP.objects.countries.geometries));
   /* packed like the outlines: each ring is 'Z' (closed) or 'O', then whole-number steps in hundredths of a pixel */
   const packD = d => (d.match(/M[^M]*/g) || []).map(r => { const z = /Z\s*$/.test(r); let px = 0, py = 0, t = z ? 'Z' : 'O';
     for(const m of r.matchAll(/[ML]\s*(-?[\d.]+(?:e-?\d+)?)[ ,]+(-?[\d.]+(?:e-?\d+)?)/g)){ const x = Math.round(+m[1]*100), y = Math.round(+m[2]*100); t += encNum(x - px) + encNum(y - py); px = x; py = y; }
     return t; });
+  const wl = [[8, 0.25], [2.8, 0.6], [1.1, 1.5]].map(([e, k]) => packD(seenD(simplifyD(loD, e), 1/k, 5, 0)));
   /* Version 123: the same two coarse copies of V2's outline (the version the page opens with), so the opening view does not wait for
      its full 46,000-point path; n (its number of points) lets the page check they were made from this same outline */
   const ringD = rg => 'M' + rg.map(p => proj(p).map(v => v.toFixed(2)).join(',')).join('L') + 'Z';
@@ -87,7 +96,7 @@ const landLodJ = (() => {
   const cxs = ['shj', 'me9', 'grm', 'tib', 'sup'].filter(k => caliphD[k]).map(k => { const d = caliphD[k].polys.map(poly => poly.map(ringD).join('')).join('');
     return {k, n:caliphD[k].polys.flat().reduce((t, r) => t + r.length, 0), lod:[simplifyD(d, 3), simplifyD(d, 0.8)].map(packD)}; });
   const sig = g.arcs.length + ':' + g.arcs.reduce((t, a) => t + a.length, 0);   /* Version 528: the page checks this (GEO_SIG in src/eng_b.js) instead of the length of the full land path, which it no longer makes at opening */
-  return JSON.stringify({n:landD.length, sig, lod:[simplifyD(landD, 3), simplifyD(landD, 0.8)].map(packD), cx:{k:OPEN_KEY, n:cxN, lod:[simplifyD(cxD, 3), simplifyD(cxD, 0.8)].map(packD)}, cxs}).replace(/</g, '\\u003c');
+  return JSON.stringify({n:landD.length, sig, lod:[simplifyD(landD, 3), simplifyD(landD, 0.8), simplifyD(landD, 0.3)].map(packD), wl, cx:{k:OPEN_KEY, n:cxN, lod:[simplifyD(cxD, 3), simplifyD(cxD, 0.8), simplifyD(cxD, 0.3)].map(packD)}, cxs}).replace(/</g, '\\u003c');
 })();
 const natJ = JSON.stringify(pack(Object.assign(JSON.parse(R('src/nat.json')), {pol: undefined}))).replace(/</g, '\\u003c');   /* Natural + political was removed in Version 60 */
 
@@ -119,6 +128,7 @@ ${R('src/body.html')}
 <script type="application/json" id="tracedrivers">${tracedRiversJ}</script>
 <script type="application/json" id="water">${waterJ}</script>
 <script type="application/json" id="nature">${natureJ}</script>
+<script type="application/json" id="coastindex">${coastJ}</script>
 <script type="application/json" id="relieftiles">${reliefTilesJ}</script>
 <script type="application/json" id="nat">${natJ}</script>
 <script type="application/json" id="landlod">${landLodJ}</script>

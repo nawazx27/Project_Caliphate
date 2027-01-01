@@ -51,7 +51,7 @@ const sdefs = svg.append('defs');
 const EXTRA_LAND_D = CALIPH.extraLand ? CALIPH.extraLand.polys.map(poly=>poly.map(rg=>ringD(rg)).join('')).join('') : '';
 const landMP = sdefs.append('path').attr('id','landMP').attr('d', '');   /* Version 528: filled by the first redraw at the level of detail for its zoom (landLv starts at -1), so opening does not hand the browser the full outline first */
 sdefs.append('clipPath').attr('id','landclip').append('use').attr('href','#landMP');
-sdefs.append('path').attr('id','landLoP').attr('d', gpP(landLo));
+const landLoP = sdefs.append('path').attr('id','landLoP');   /* its shape is set for the zoom in render (wlLOD) */
 sdefs.append('clipPath').attr('id','arabclip').append('path').attr('d', gpP(arabLand));
 svg.append('rect').attr('width','100%').attr('height','100%').attr('fill','var(--sea)');
 /* Version 227: engraved sea, fine horizontal rules as in printed book maps */
@@ -262,9 +262,19 @@ function simplifyD(d, eps){
   }
   return out;
 }
+/* Version 562: with every islet on the map, thousands of them are smaller than a dot when zoomed out. What cannot be seen on them is not painted: the gold band under 4 pixels (the line covers it),
+   fills under 2 pixels (the same), and of specks closer together than 2 pixels one line stands for all. d: a path; px: one pixel in its units */
+function seenD(d, px, min, one){ const seen = new Set(); let out = '';
+  for(const s of d.match(/M[^M]*/g) || []){ if(s.length > 400 || s[s.length-1] !== 'Z'){ out += s; continue; }
+    let x0 = 1/0, y0 = 1/0, x1 = -1/0, y1 = -1/0; const v = s.slice(1, -1).split(/[L,]/); for(let i = 0; i < v.length; i += 2){ const x = +v[i], y = +v[i+1]; if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
+    const m = Math.max(x1 - x0, y1 - y0)/px; if(m >= min){ out += s; continue; } if(!one) continue;
+    const c = Math.round((x0 + x1)/2/(one*px)) + ',' + Math.round((y0 + y1)/2/(one*px)); if(!seen.has(c)){ seen.add(c); out += s; } }
+  return out; }
+const seenL = (L, px, min) => L.filter(a => { if(a.sz === undefined){ const n = a.length; if(a[0] !== a[n-2] || a[1] !== a[n-1]) a.sz = 1/0; else { let x0 = 1/0, y0 = 1/0, x1 = -1/0, y1 = -1/0; for(let i = 0; i < n; i += 2){ if(a[i] < x0) x0 = a[i]; if(a[i] > x1) x1 = a[i]; if(a[i+1] < y0) y0 = a[i+1]; if(a[i+1] > y1) y1 = a[i+1]; } a.sz = Math.max(x1 - x0, y1 - y0); } } return a.sz >= min*px; });
+const LV_K = [0.25, 0.6, 1.5], kStep = () => 2**Math.ceil(Math.log2(T.k));   /* the closest zoom a copy is used at */
 /* used below k 0.6, below k 1.5, and from there on; each coarse copy is made the first time it is needed, and the
    other one a moment after the page has settled, so opening the page does not wait for both */
-const LAND_EPS = [3, 0.8, 0.3], LAND_LODC = [null, null, null, null];   /* Version 386: the extra islands stay drawn at full detail (they used to drop out after the first zoom) */
+const LAND_EPS = [3, 0.8, 0.3], LAND_LODC = [null, null, null, null], WL_C = [];   /* Version 386: the extra islands stay drawn at full detail (they used to drop out after the first zoom) */
 let PRE_CX = null, PRE_CXS = {};   /* Version 123: V2's coarse outline copies made by build.js */   /* Version 65: a coarsest copy for the whole-world view */
 /* Version 98: the two coarsest copies come ready-made with the page (build.js); they are used only if they were made from this same coastline */
 { const pre = JSON.parse(document.getElementById('landlod').textContent);
@@ -272,18 +282,21 @@ let PRE_CX = null, PRE_CXS = {};   /* Version 123: V2's coarse outline copies ma
     const num = () => { let r = 0, sh = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 0x1f) << sh; sh += 5; } while(b >= 0x20); return (r & 1) ? ~(r >> 1) : r >> 1; };
     while(i < s.length){ x += num(); y += num(); out += (out ? 'L' : 'M') + (x/100).toFixed(2) + ',' + (y/100).toFixed(2); }
     return out + (s[0] === 'Z' ? 'Z' : ''); }).join('');
-  if(pre.sig === GEO_SIG){ LAND_LODC[0] = unpackD(pre.lod[0]); LAND_LODC[1] = unpackD(pre.lod[1]); }
+  const lazy = (o, i, v) => Object.defineProperty(o, i, {configurable:true, get(){ const d = unpackD(v); Object.defineProperty(o, i, {value:d, writable:true}); return d; }, set(d){ Object.defineProperty(o, i, {value:d, writable:true}); }});
+  if(pre.sig === GEO_SIG){ pre.lod.forEach((v, i) => { if(i < 2 || !EXTRA_LAND_D) lazy(LAND_LODC, i, v); }); pre.wl.forEach((v, i) => lazy(WL_C, i, v)); }
   if(pre.cx) PRE_CX = {k:pre.cx.k || 'sas', n:pre.cx.n, lod:pre.cx.lod.map(unpackD)};
   PRE_CXS = {}; (pre.cxs || []).forEach(c => { PRE_CXS[c.k] = {n:c.n, packed:c.lod, unpack:unpackD}; }); }   /* Version 508: every version's coarse copies, unpacked when first drawn */
 const cxLv = () => T.k < 0.25 ? 0 : T.k < 0.6 ? 1 : T.k < 1.5 ? 2 : 3;   /* the level of detail for the zoom (the coastline's steps) */
 const landLOD = lv => LAND_LODC[lv] || (LAND_LODC[lv] = lv === 3 ? landD() + EXTRA_LAND_D : simplifyD(lv === 2 ? landD() + EXTRA_LAND_D : landD(), LAND_EPS[lv]));
+/* Version 562: the coast the water lines follow, as coarse as their soft strokes allow at each zoom (they are seven wide strokes, the dearest thing on the map to paint) */
+const wlLOD = lv => WL_C[lv] || (WL_C[lv] = lv === 3 ? gpP(landLo) : seenD(simplifyD(wlLOD(3), [8, 2.8, 1.1][lv]), 1/LV_K[lv], 5, 0));
 const whenIdle = f => (window.requestIdleCallback ? requestIdleCallback(f, {timeout:4000}) : setTimeout(f, 1500));
 let landLv = -1, VIEW_SET = false;   /* VIEW_SET: the opening view is in place, so the right coarse coastline can be chosen */
 const CLIPS = [];   /* {els, lines(), full(), key()}: strokes swapped for their clipped stretch close in */
 const flatL = m => m.coordinates.map(r=>Float64Array.from(r.flat()));   /* already projected */
 const bordAll = lo => lo ? BORD.plLo || (BORD.plLo = flatL(bordersLo)) : BORD.pl || (BORD.pl = flatL(borders));
 const BORD_OUT = {}, bordOut = lo => BORD_OUT[lo + NATURE_ON] || (BORD_OUT[lo + NATURE_ON] = natCut(bordAll(lo), NATURE_ON));   /* Version 557: only the stretches outside the outline */
-CLIPS.push({els: BORD.els, key: ()=> (T.k < 2.2 ? 'lo' : 'full') + (NATURE_ON || ''),
+CLIPS.push({els: BORD.els, fine:()=>FINE.borders(NATURE_ON), key: ()=> (T.k < 2.2 ? 'lo' : 'full') + (NATURE_ON || ''),
   full: ()=> { const lo = T.k < 2.2; return NATURE_ON ? bordOut(lo).map(a=>{ let d = 'M'; for(let i = 0; i < a.length; i += 2) d += (i ? 'L' : '') + a[i].toFixed(3) + ',' + a[i+1].toFixed(3); return d; }).join('') : BORD[lo ? 'lo' : 'full']; },
   lines: ()=> NATURE_ON ? bordOut(false) : bordAll(false)});
 const gDisp = world.append('g').attr('data-layer','disputed');
@@ -376,17 +389,19 @@ const NAT_B = [[-18.5,-3.5],[83.0,46.5]];   /* the whole ring, from Saint-Louis 
   /* Version 119: while zoomed out the outline is drawn from a coarser copy, as the coastline is (same steps and tolerances, under a pixel
      on screen); the outline has grown to about 46,000 points, and painting all of them at the whole-region view was most of a redraw */
   CX.lodC = {};
-  if(PRE_CX && CALIPH[PRE_CX.k] && PRE_CX.n === CALIPH[PRE_CX.k].polys.flat().reduce((t, r)=>t + r.length, 0)) CX.lodC[PRE_CX.k] = [PRE_CX.lod[0], PRE_CX.lod[1]];   /* drawn until the full path is needed */
+  if(PRE_CX && CALIPH[PRE_CX.k] && PRE_CX.n === CALIPH[PRE_CX.k].polys.flat().reduce((t, r)=>t + r.length, 0)) CX.lodC[PRE_CX.k] = PRE_CX.lod.slice();   /* drawn until the full path is needed */
   /* a coarse copy is made in a quiet moment, not while the page opens or a version is switched: until it is ready the full outline is drawn,
      and the next redraw picks the copy up */
   CX.lod = (key, lv) => { if(lv >= 3) return CX.d[key]; const c = CX.lodC[key] || (CX.lodC[key] = []);
     if(c[lv]) return c[lv];
     const pc = PRE_CXS[key]; if(lv < 2 && pc && src[key] && pc.n === src[key].polys.flat().reduce((t, r)=>t + r.length, 0)) return (c[lv] = pc.unpack(pc.packed[lv]));   /* Version 508: made by build.js */
     if(!c['q'+lv]){ c['q'+lv] = 1; whenIdle(()=>{ c[lv] = simplifyD(CX.d[key], LAND_EPS[lv]); }); }
-    return CX.d[key]; };
+    return (c.full = CX.d[key]); };
+  /* Version 562: the copies of an outline for the line, the band and the fills (seenD), kept per level */
+  const seenC = {}; CX.seen = (w, key, lv) => { const d = CX.lod(key, lv), o = seenC[w + key + lv]; if(lv >= 3 || d === CX.lodC[key].full) return d; if(o && o[0] === d) return o[1]; const px = 1/LV_K[lv], r = w === 'band' ? seenD(simplifyD(d, 0.9*px), px, 4, 0) : w === 'line' ? seenD(d, px, 2, 3) : seenD(d, px, 2, 0); seenC[w + key + lv] = [d, r]; return r; };
   CX.lk2 = () => { const k = XK(), lv = cxLv(); return k + '|' + lv + (lv >= 3 || (CX.lodC[k] && CX.lodC[k][lv]) ? '' : '*'); };   /* '*': the coarse copy is not ready yet */
-  CLIPS.push({els:[CX.band], key:CX.lk2, full:()=>CX.lod(XK(), cxLv()), lines:()=> xl[XK()] || (xl[XK()] = projLines(src[XK()].polys.flat()))});
-  CLIPS.push({els:[CX.line], key:CX.lk2, full:()=>CX.lod(XK(), cxLv()), lines:()=> xl[XK()] || (xl[XK()] = projLines(src[XK()].polys.flat()))});
+  CLIPS.push({els:[CX.band], min:4, fine:()=>FINE.edge(XK()), key:()=>CX.lk2() + '|' + (T.k >= 0.9 ? kStep() : ''), full:()=>CX.seen('band', XK(), cxLv()), lines:()=> xl[XK()] || (xl[XK()] = projLines(src[XK()].polys.flat()))});
+  CLIPS.push({els:[CX.line], fine:()=>FINE.edge(XK()), key:CX.lk2, full:()=>CX.seen('line', XK(), cxLv()), lines:()=> xl[XK()] || (xl[XK()] = projLines(src[XK()].polys.flat()))});
   CX.lines = () => xl[XK()] || (xl[XK()] = projLines(src[XK()].polys.flat()));
   CX.linesOf = k => xl[k] || (xl[k] = projLines(src[k].polys.flat()));
   CX.linesReady = () => xl[XK()] || null;   /* null until made (in a quiet moment, not while the page opens) */
