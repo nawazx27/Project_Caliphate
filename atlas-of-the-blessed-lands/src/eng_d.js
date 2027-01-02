@@ -201,7 +201,8 @@ const insetRenders = [];
 /* The four detail maps sit below the main map. They are drawn when they come near the screen, and redrawn
    only if something changed while they were away, so opening the page and resizing stay cheap. */
 let insetDirty = true, insetNear = false;
-function flushInsets(){ if(!insetDirty) return; insetDirty = false; insetRenders.forEach(f=>f()); }
+function flushInsets(){ if(!insetDirty || !FULL) return;   /* Version 568: they show the full coast, so they wait for it; drawn as soon as it is here */
+  insetDirty = false; insetRenders.forEach(f=>f()); }
 function renderInsets(){ insetDirty = true; if(insetNear || !('IntersectionObserver' in window)) flushInsets(); }
 if('IntersectionObserver' in window) new IntersectionObserver(es=>{ insetNear = es[es.length-1].isIntersecting; if(insetNear) flushInsets(); }, {rootMargin:'600px 0px'}).observe(document.getElementById('insets'));
 INSETS.forEach(ins=>{
@@ -216,8 +217,8 @@ INSETS.forEach(ins=>{
     s.selectAll('*').remove(); s.attr('viewBox', `0 0 ${w} ${h}`);
     const t = boundsT(ins.b, w, h, 0.95);
     const g = s.append('g').attr('transform', t);
-    if(!landPSet){ landPSet = true; document.getElementById('landP').setAttribute('d', landD()); }
-    g.append('use').attr('href','#landP').attr('class','land');
+    const q0 = t.invert([-20, -20]), q1 = t.invert([w + 20, h + 20]);   /* Version 568: only the land this small map shows; before, all four drew the whole world's coast */
+    g.append('path').attr('class','land').attr('d', LN.cut(landFull(), q0[0], q0[1], q1[0], q1[1], 0));
     ins.shapes.forEach(sh=>g.append('path').attr('class', sh[0]).attr('d', sh[1]).style('pointer-events','none'));
     ins.points.forEach(p=>{
       const x = t.applyX(P(p.ll)[0]), y = t.applyY(P(p.ll)[1]);

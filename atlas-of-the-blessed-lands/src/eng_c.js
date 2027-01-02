@@ -278,7 +278,7 @@ function applyLayers(){
   layerOn.caliphnat = natMode; layerOn.caliphnp = !!layerOn.caliphx && XV === 'natp'; layerOn.caliphnatx = natMode; layerOn.natbAny = !!layerOn.natb || natMode; layerOn.intlAny = natMode ? !INTL_OFF : !!layerOn.intl;
   layerOn.caliphxe = !!layerOn.caliphx; layerOn.caliphxc = !!layerOn.caliphx && XV === 'full'; layerOn.caliphv2 = !!layerOn.caliphx && XV === 'v2'; layerOn.caliphv3 = !!layerOn.caliphx && XV === 'v3'; layerOn.caliphxArwad = !!layerOn.caliphx && !['full','fulln','nat','natp'].includes(XV); layerOn.caliphv2h = false;
   /* Versions 551 to 553: "Nature restored" goes with every version; earthV2 to earthV5 stand for "that version or a larger one" */
-  { const on = layerOn.earth && layerOn.caliphx && NAT_V.includes(XV) ? XV : null, n = NAT_V.indexOf(on); layerOn.earthOn = !!on; [1,2,3,4].forEach(i=>{ layerOn['earthV' + (i+1)] = n >= i; });
+  { const on = layerOn.earth && layerOn.caliphx && NAT_PICS && FULL && NAT_V.includes(XV) ? XV : null, n = NAT_V.indexOf(on); layerOn.earthOn = !!on; [1,2,3,4].forEach(i=>{ layerOn['earthV' + (i+1)] = n >= i; });
     if(on !== NATURE_ON){ NATURE_ON = on; WPATH.forEach(w=>{ if(w.lake) w.lv = -1; }); } wrapEl.classList.toggle('natureon', !!on);
     document.querySelectorAll('[data-lyt="earth"]').forEach(b=>{ b.hidden = !NAT_V.includes(XV); }); }
   /* natural borders: the Libya variant goes with Complete V2, the far-east line with the Greater Caliphate */
@@ -292,6 +292,7 @@ function applyLayers(){
   const hrl = document.querySelector('[data-lgany]'); if(hrl) hrl.hidden = !anyLg;
   if(typeof measureChrome === 'function' && wrapEl) measureChrome();
   svg.selectAll('[data-layer]').each(function(){ const id=this.getAttribute('data-layer'); if(id in layerOn) this.style.display = layerOn[id] ? null : 'none'; });
+  if(layerOn.tihamah && FULL && !arabSet){ arabSet = true; arabP.attr('d', LN.path(joined(listRow('geo.arab'), arcGeo, true))); }
   update();
 }
 let T = d3.zoomIdentity, W = 800, H = 600, coverK = 0.6;
@@ -316,6 +317,7 @@ function armIdle(ms){ dueZ = performance.now() + ms; idleZ = setTimeout(idleChec
 function idleCheck(){
   idleZ = 0; const now = performance.now(), quiet = now - lastZ;
   if(quiet < IDLE_MS - 20){ armIdle(IDLE_MS - quiet); return; }
+  if(R === T && !LIGHT && lastCommit >= lastZ){ setMoving(false); return; }   /* Version 568: this very view is already drawn in full */
   if(!lateZ && now - dueZ > 60){ lateZ = true; armIdle(100); return; }
   /* Version 554: before the redraw the browser gets one turn to hand over a touch that is already waiting; if one moved the map, or something else has
      redrawn it, this redraw is dropped (frameZ asks for a new one). Before, navigator.scheduling.isInputPending was asked, which only Chrome has and which MDN calls superseded */
@@ -385,7 +387,8 @@ let raf = 0;
 function schedule(){ if(!raf) raf = requestAnimationFrame(()=>{ raf = 0; update(); }); }
 let timing = false;
 /* draw the vector map at the current transform and drop the temporary GPU transform; light: leave out the costly decorations (mid-gesture only) */
-function update(light){ clearTimeout(idleZ); idleZ = 0; R = T; LIGHT = !!light; world.attr('transform', `translate(${OX},${OY}) ${T}`); svgEl.style.transform = ''; const t0 = lastCommit = performance.now(); render();
+function update(light){ if(!VIEW_SET) return;   /* Version 568: the opening view is not in place yet; the map used to be drawn twice at a wrong place first */
+  clearTimeout(idleZ); idleZ = 0; R = T; LIGHT = !!light; world.attr('transform', `translate(${OX},${OY}) ${T}`); svgEl.style.transform = ''; const t0 = lastCommit = performance.now(); render();
   /* time this redraw until it reaches the screen (two frames on), to learn how heavy it is on this device */
   if(!timing){ timing = true; requestAnimationFrame(()=>requestAnimationFrame(()=>{ timing = false; redrawMs = 0.6*redrawMs + 0.4*Math.min(2000, performance.now() - t0); })); }
   if(light) armIdle(IDLE_MS);   /* a light redraw is only for the gesture: the full one follows when it ends */
@@ -426,20 +429,25 @@ function outlineGrid(){
   OG = null;
   if(!CX.lines) return;
   const sets = [];
-  if(layerOn.caliphx){ const a = CX.linesReady(); if(a) sets.push(a); else if(!ogWait){ ogWait = true; whenIdle(()=>{ CX.lines(); ogWait = false; if(!MOVING) update(); }); } }
+  if(layerOn.caliphx){ const a = CX.linesReady(); if(a) sets.push(a); else if(FULL && !ogWait){ ogWait = true; whenIdle(()=>{ CX.lines(); ogWait = false; if(!MOVING) update(); }); } }
   if(layerOn.caliph && CX.blines) sets.push(CX.blines());
   if(!sets.length) return;
   OGW = Math.ceil(W/OGS) + 1; OGH = Math.ceil(H/OGS) + 1; const g = OG = new Uint8Array(OGW*OGH);
   const k = T.k, tx = T.x, ty = T.y, st = OGS*0.7;
-  for(const lines of sets) for(const a of lines){
-    let x0 = a[0]*k + tx, y0 = a[1]*k + ty;
-    for(let i = 2; i < a.length; i += 2){
-      const x1 = a[i]*k + tx, y1 = a[i+1]*k + ty;
-      if(!((x0 < 0 && x1 < 0) || (x0 >= W && x1 >= W) || (y0 < 0 && y1 < 0) || (y0 >= H && y1 >= H))){
-        const n = Math.min(3000, Math.ceil(Math.max(Math.abs(x1-x0), Math.abs(y1-y0)) / st));
-        for(let j = 0; j <= n; j++){ const x = x0 + (x1-x0)*j/n, y = y0 + (y1-y0)*j/n; if(x >= 0 && x < W && y >= 0 && y < H) g[((y/OGS)|0)*OGW + ((x/OGS)|0)] = 1; }
+  const bx0 = -tx/k, bx1 = (W - tx)/k, by0 = -ty/k, by1 = (H - ty)/k;   /* the view in map units: stretches wholly beyond one side of it are passed over */
+  for(const lines of sets) for(const o of lines){ const b = LN.box(o), cb = o.cb, a = o.a, n = a.length; if(b[2] < bx0 || b[0] > bx1 || b[3] < by0 || b[1] > by1) continue;
+    for(let c = 0, i0 = 0; i0 < n - 2; c += 4, i0 += 2*LN.CH){ const i1 = cb ? Math.min(n - 2, i0 + 2*LN.CH) : n - 2;
+      if(cb && (cb[c+2] < bx0 || cb[c] > bx1 || cb[c+3] < by0 || cb[c+1] > by1)) continue;
+      let x0 = a[i0]*k + tx, y0 = a[i0+1]*k + ty;
+      for(let i = i0 + 2; i <= i1; i += 2){
+        const x1 = a[i]*k + tx, y1 = a[i+1]*k + ty;
+        if(!((x0 < 0 && x1 < 0) || (x0 >= W && x1 >= W) || (y0 < 0 && y1 < 0) || (y0 >= H && y1 >= H))){
+          const n = Math.min(3000, Math.ceil(Math.max(Math.abs(x1-x0), Math.abs(y1-y0)) / st));
+          for(let j = 0; j <= n; j++){ const x = x0 + (x1-x0)*j/n, y = y0 + (y1-y0)*j/n; if(x >= 0 && x < W && y >= 0 && y < H) g[((y/OGS)|0)*OGW + ((x/OGS)|0)] = 1; }
+        }
+        x0 = x1; y0 = y1;
       }
-      x0 = x1; y0 = y1;
+      if(!cb) break;
     }
   }
 }
@@ -474,7 +482,7 @@ function wholeK(){ const key = XV + W + 'x' + H; if(WHOLE_K.key !== key){ const 
 /* "Clean map": no numbered discs (with their leader lines and names), no dots, diamonds, stars or other point markers, no names of places, no qibla arrows, and none of the outline's own captions. Only the map, the outline and the names of regions, countries and seas stay. */
 const CLEAN_LBL = new Set(['earthOn','earthV2','earthV3','earthV4','earthV5','caliph','caliphx','caliphv2','caliphv3','caliphnat','caliphnp','caliphnatx','caliphxe','caliphxc','natb','natbAny','natbMain','intl','intlAny']);
 /* all the shaded relief for this zoom (also run by itself when new pictures arrive) */
-function drawRelief(k){
+function drawRelief(k){ k0Relief = true;
   const tilesOn = drawTiles(k);
   /* Version 176: the relief picture is enlarged more and more as you zoom in, and its soft light-and-shade blobs grew loud (white "snow"
      over the Caucasus, the Zagros and the Pamirs); it now fades gently once each of its pixels covers more than about one and a half on screen */
@@ -494,10 +502,11 @@ function drawRelief(k){
       .style('image-rendering', (up >= 0.56 && up < 1) ? 'pixelated' : null)); }
 }
 /* Version 534: each river and lake from its simpler copy below k 1.5, the full one from there on; ranks below the zoom's are left out */
+const WTEXT = new Map(), waterText = L => { let d = WTEXT.get(L); if(d === undefined) WTEXT.set(L, d = LN.path(L)); return d; };   /* the four lake paths share their text too */
 function waterLOD(k){
-  const lv = k < 1.5 ? 0 : 1;
+  const lv = k < 1.5 || !FULL ? 0 : 1;
   for(const w of WPATH){ const on = k >= w.minK; if(on !== w.on){ w.on = on; w.el.style('display', on ? null : 'none'); }
-    if(on && lv !== w.lv){ w.lv = lv; const i = w.lake && NATURE_ON ? lv + 2 + 2*NAT_V.indexOf(NATURE_ON) : lv; w.el.attr('d', w.d[i] || (w.d[i] = lv ? w.full() : w.lo())); } }   /* Version 551: the lakes keep a pair of copies more for each version of "Nature restored" */
+    if(on && lv !== w.lv){ w.lv = lv; const i = w.lake && NATURE_ON ? lv + 2 + 2*NAT_V.indexOf(NATURE_ON) : lv, el = w.el.node(); if(lv) putLines(el, () => w.d[i] || (w.d[i] = w.full())); else putText(el, w.d[i] || (w.d[i] = waterText(w.lo()))); } }   /* Version 551: the lakes keep a pair of copies more for each version of "Nature restored" */
 }
 /* Version 534: the sharp relief pictures. The level is chosen so that a picture's points are about the size of the screen's; every picture of
    that level in the view is asked for, and the coarse level under them as a floor. A picture is shown once it is fetched and decoded; where one is
@@ -534,11 +543,12 @@ function drawTiles(k){
 }
 /* Version 553: the green cover of "Nature restored". Two sets of pictures: nature/a (48 degrees wide) and, once its points would show, nature/b (16 degrees). A picture of the
    first set gives way to its nine smaller ones when those in the view are all here. Set to whole screen points, so no seam shows between them */
-const NT = NATURE.tiles, NTILE = new Map(); let natRaf = 0;
-/* Version 561 (Nawaz: "Nature is not working"): the pictures of the first set are inside the page itself (NT.pic, build.js), so the button always has them. One of the second set that does not
+const NT = NATURE.tiles, NTILE = new Map(); let natRaf = 0, NAT_PICS = null;
+late('naturepics', ()=>{ NAT_PICS = JSON.parse(blockText('naturepics')); if(layerOn.earth) applyLayers(); });   /* Version 568: the pictures come late in the page; a layer switched on before that shows when they are here */
+/* Version 561 (Nawaz: "Nature is not working"): the pictures of the first set are inside the page itself (NAT_PICS, build.js), so the button always has them. One of the second set that does not
    arrive is asked for again, after 2 seconds and then ever later, eight times, and at once when the phone is back on the net or the page is shown again; before, one missed download left it blank until the page was opened anew */
 function natGet(l, x, y){ const key = l + '/' + x + '_' + y; let t = NTILE.get(key);
-  if(!t){ t = {key, l, x, y, ok:false, tries:0, href:l === 'a' && NT.pic && NT.pic[x + '_' + y] || 'nature/' + key + '.webp'}; NTILE.set(key, t); natLoad(t); }
+  if(!t){ t = {key, l, x, y, ok:false, tries:0, href:l === 'a' && NAT_PICS && NAT_PICS[x + '_' + y] || 'nature/' + key + '.webp'}; NTILE.set(key, t); natLoad(t); }
   t.used = performance.now(); return t; }
 function natLoad(t){ clearTimeout(t.again); t.again = 0; t.tries++; const im = t.im = new Image(); im.decoding = 'async'; im.src = t.href;
   const there = ()=>{ if(t.im !== im || t.ok) return; t.ok = !!im.naturalWidth; if(t.ok){ if(!natRaf) natRaf = setTimeout(()=>{ natRaf = 0; if(!MOVING) drawNature(T.k); }, 60); }
@@ -547,7 +557,7 @@ function natLoad(t){ clearTimeout(t.again); t.again = 0; t.tries++; const im = t
 const natAgain = ()=>{ if(!document.hidden) NTILE.forEach(t=>{ if(!t.ok && (t.again || t.tries > 8)){ t.tries = 0; natLoad(t); } }); };
 window.addEventListener('online', natAgain); document.addEventListener('visibilitychange', natAgain);
 function drawNature(k){
-  if(!NATURE_ON) return;
+  if(!NATURE_ON || !NAT_PICS) return;
   const dpr = Math.min(3, window.devicePixelRatio || 1), b = natBit(), X = v => (T.invertX(v) - TI_A[0]) / TI_B, Y = v => (TI_A[1] - T.invertY(v)) / TI_B, x0 = X(-OX), x1 = X(W+OX), y1 = Y(-OY), y0 = Y(H+OY), show = [];
   const inV = (l, q)=>{ const s = NT.size[l], u = NT.x0 + q[0]*s, v = NT.y0 - q[1]*s; return (q[2] & b) && u < x1 && u + s > x0 && v > y0 && v - s < y1; }, r = NT.size.a / NT.size.b, fine = TI_B * k * dpr > 36;
   NT.have.a.forEach(q=>{ if(!inV('a', q)) return; const t = natGet('a', q[0], q[1]);
@@ -583,8 +593,8 @@ function render(){
   sandPat.attr('patternTransform', sc); lavaPat.attr('patternTransform', sc);
   hSham.attr('patternTransform', `${sc} rotate(45)`); hHijaz.attr('patternTransform', `${sc} rotate(-45)`); hFil.attr('patternTransform', `${sc} rotate(30)`); hMisr.attr('patternTransform', `${sc} rotate(90)`); hDisp.attr('patternTransform', `${sc} rotate(-30)`);
   waterLOD(k); drawRelief(k); drawNature(k);
-  { const lv = k < 0.25 ? 0 : k < 0.6 ? 1 : k < 1.5 ? 2 : 3; if((VIEW_SET || landLv < 0) && lv !== landLv){ landLv = lv; landMP.attr('d', landLOD(lv)); landLoP.attr('d', wlLOD(lv)); } }   /* coarser land outline while zoomed out */
-  if(CX.clip){ const key = CX.lk2(); if(key !== CX.lk){ CX.lk = key; const dd = CX.seen('fill', XK(), cxLv()); CX.clip.attr('d', dd); CX.wash.attr('d', dd); if(CX.dim) CX.dim.attr('d', CX.DIM_SHEET + dd); } }   /* the outline's clip and wash follow its level of detail */
+  { const lv = landLvNow(); if(lv !== landLv){ landLv = lv; if(lv === 3){ putLines(landMP.node(), landFull); putLines(landLoP.node(), landLo); } else { putText(landMP.node(), landLOD(lv)); putText(landLoP.node(), wlLOD(lv)); } } }   /* coarser land outline while zoomed out */
+  CX.fills();   /* the outline's clip and wash follow its level of detail */
   gWL.style('display', k < 6 && !LIGHT ? null : 'none');   /* the simplified coast would drift from the real one close in */
   BORD.els[0].style('display', LIGHT ? 'none' : null);   /* the border halo goes too in a light redraw */
   lakeRings.style('display', LIGHT ? 'none' : null); engrRect.style('display', LIGHT ? 'none' : null);   /* and the lake rings and the engraved sea (Version 228) */
@@ -597,10 +607,10 @@ function render(){
       if(c.state === 'clip' && c.k0 === key && b && vx0 >= b[0] && vx1 <= b[2] && vy0 >= b[1] && vy1 <= b[3]) return;
       const mx = (vx1 - vx0)*0.5, my = (vy1 - vy0)*0.5;
       c.box = [vx0-mx, vy0-my, vx1+mx, vy1+my]; c.state = 'clip'; c.k0 = key;
-      let L = FINE && c.fine ? c.fine() : c.lines(); if(c.min) L = seenL(L, 1/kStep(), c.min); const d = clipD(L, c.box[0], c.box[1], c.box[2], c.box[3]); c.els.forEach(el=>el.attr('d', d));
+      const d = LN.cutLines(FINE && c.fine ? c.fine() : c.lines(), c.box[0], c.box[1], c.box[2], c.box[3], c.min ? c.min/kStep() : 0); c.els.forEach(el=>el.attr('d', d));
     }); }
-  /* very close in, every other long path is cut to the area near the view too (see parseD in part B) */
-  { const deep = k >= 1.5;   /* Version 528: from the zoom where the full-detail coast is drawn (it was 20) */
+  /* very close in, every other long path is cut to the area near the view too (src/lines.js) */
+  { const deep = k >= 1.5 && FULL;   /* Version 528: from the zoom where the full-detail coast is drawn (it was 20) */
     if(!DEEP.els){ DEEP.els = []; const skip = new Set(); CLIPS.forEach(c=>c.els.forEach(el=>skip.add(el.node())));
       const ok = el => { if(skip.has(el) || el.classList.contains('grat')) return false; for(let a = el.parentNode; a && a !== svgEl; a = a.parentNode){ if(a.getAttribute && a.getAttribute('transform') && a !== world.node()) return false; } return !el.getAttribute('transform'); };
       world.node().querySelectorAll('path').forEach(el=>{ if(ok(el)) DEEP.els.push(el); });
@@ -609,21 +619,20 @@ function render(){
     const vx0 = T.invertX(-OX), vx1 = T.invertX(W+OX), vy0 = T.invertY(-OY), vy1 = T.invertY(H+OY);
     const b = DEEP.box, inBox = b && vx0 >= b[0] && vx1 <= b[2] && vy0 >= b[1] && vy1 <= b[3];
     const fk = (FINE ? FINE.key : '') + '|' + kStep();
-    if(deep && !(DEEP.on && inBox && DEEP.fk === fk)){ DEEP.fk = fk; const cxEl = CX.clip && CX.clip.node(), dimEl = CX.dim && CX.dim.node(), washEl = CX.wash && CX.wash.node(), lndEl = landMP.node(), cut = r => clipPathD(r, DEEP.box[0], DEEP.box[1], DEEP.box[2], DEEP.box[3]);
-      if(cxEl){ const cur = cxEl.getAttribute('d'); if(cur !== cxEl.__dc){ cxEl.__d0 = cur; cxEl.__rings = undefined; } }
-      const mx = (vx1 - vx0)*0.75, my = (vy1 - vy0)*0.75; DEEP.box = [vx0-mx, vy0-my, vx1+mx, vy1+my]; DEEP.on = true;
-      for(const el of DEEP.els){ const cur = el.getAttribute('d');
-        if(cur !== el.__dc){ el.__d0 = cur; el.__rings = undefined; }
-        /* Version 562: the land and the outline from the fine coast where it has arrived; the fade outside the outline is cut to the view too (its sheet, with the outline cut out of it) */
-        if(el === dimEl || el === cxEl || el === washEl || FINE && el === lndEl){
-          const r = FINE ? (el === lndEl ? FINE.land() : FINE.outline(XK())) : cxEl.__rings || (cxEl.__rings = parseD(cxEl.__d0 || cxEl.getAttribute('d'))); if(!r) continue; const w2 = 2/kStep(), big = el === lndEl ? r : r.filter(q => Math.max(q.bb[2] - q.bb[0], q.bb[3] - q.bb[1]) >= w2);
-          const d = (el === dimEl ? CX.DIM_SHEET : '') + cut(big); el.__dc = d; el.setAttribute('d', d); continue; }
-        if(el.__rings === undefined) el.__rings = parseD(el.__d0);
+    if(deep){ const same = DEEP.on && inBox && DEEP.fk === fk;   /* same: only what has changed is written anew (another version, the lakes of "Nature restored") */
+      if(!same){ const mx = (vx1 - vx0)*0.75, my = (vy1 - vy0)*0.75; DEEP.box = [vx0-mx, vy0-my, vx1+mx, vy1+my]; DEEP.on = true; DEEP.fk = fk; }
+      const B = DEEP.box, dimEl = CX.dim.node(), lndEl = landMP.node(), outEls = [CX.clip.node(), CX.wash.node(), dimEl], had = new Map(), w2 = 2/kStep();
+      for(const el of DEEP.els){ if(same && !el.__new) continue; el.__new = false;
+        if(el.__src){ const out = outEls.includes(el), L = FINE && el === lndEl ? FINE.land() : FINE && out ? FINE.outline(XK()) : el.__src();   /* Version 562: the land and the outline from the fine coast where it has arrived */
+          let d = had.get(L); if(d === undefined) had.set(L, d = LN.cut(L, B[0], B[1], B[2], B[3], out ? w2 : 0));
+          el.setAttribute('d', el === dimEl ? CX.DIM_SHEET + d : d); continue; }   /* the fade outside the outline: a sheet, with the outline cut out of it */
+        const cur = el.getAttribute('d'); if(cur !== el.__dc && cur !== el.__d0){ el.__d0 = cur; el.__rings = undefined; }
+        if(el.__rings === undefined) el.__rings = LN.read(el.__d0);
         if(!el.__rings) continue;
-        const d = clipPathD(el.__rings, DEEP.box[0], DEEP.box[1], DEEP.box[2], DEEP.box[3]); el.__dc = d; el.setAttribute('d', d); }
+        el.setAttribute('d', el.__dc = LN.cut(el.__rings, B[0], B[1], B[2], B[3], 0)); }
     } else if(!deep && DEEP.on){
       DEEP.on = false; DEEP.box = null;
-      for(const el of DEEP.els){ if(el.__dc != null && el.getAttribute('d') === el.__dc) el.setAttribute('d', el.__d0); el.__dc = undefined; }
+      for(const el of DEEP.els){ if(!el.__src && el.__dc != null && el.getAttribute('d') === el.__dc) el.setAttribute('d', el.__d0); el.__dc = undefined; }
     }
   }
   /* very close in, let the ground show through the region fills */
@@ -823,8 +832,8 @@ let FINE = null, finRaf = 0;
 window.__coast = ([n, corner, ls, s]) => { let i = 0; const num = () => { let v = 0, sh = 0, c; do { c = s.charCodeAt(i++) - 63; v |= (c & 0x1f) << sh; sh += 5; } while(c >= 0x20); return v & 1 ? ~(v >> 1) : v >> 1; };
   const [X, Y] = n.split('_').map(Number), ox = Math.round((X + FQ)/FG), oy = Math.round((Y + FQ)/FG), arcs = [];
   while(i < s.length){ const l = ls[num()], r = ls[num()], m = num(), p = new Float64Array(2*m); let x = ox, y = oy, a = 0;
-    for(let j = 0; j < m; j++){ x += num(); y += num(); if(!j) a = [x, y]; const q = P([x*FG, y*FG]); p[2*j] = q[0]; p[2*j+1] = q[1]; }
-    arcs.push({l, r, p, a, b:[x, y]}); }
+    for(let j = 0; j < m; j++){ x += num(); y += num(); if(!j) a = [x, y]; p[2*j] = PX0[0] + x*FG*PXK; p[2*j+1] = LN.yOf(y*FG); }
+    arcs.push({l, r, p, a, b:[x, y], ln:LN.mk(p, false)}); }
   FCELL.set(n, {corner, arcs}); };
 const fineFile = i => { let f = FFILE.get(i); if(!f){ f = {i, tries:0, ok:false, again:0}; FFILE.set(i, f); fineLoad(f); } return f; };
 function fineLoad(f){ clearTimeout(f.again); f.again = 0; f.tries++; const el = document.createElement('script'); el.async = true; el.src = 'coast/' + CI.files[f.i] + '.js';
@@ -850,7 +859,7 @@ function fineSheet(x0, y0, x1, y1){
     const bal = new Map(); for(const o of L){ for(const [q, d] of [[o.a, 1], [o.b, -1]]){ const e = at(q); if(e >= 0) bal.set(e, (bal.get(e) || 0) + d); } }
     const starts = [...bal].filter(e => e[1] > 0).map(e => e[0]).sort((m, n) => m - n), corner = [[W, [box[2], box[1]]], [W + H, [box[2], box[3]]], [2*W + H, [box[0], box[3]]], [2*(W + H), [box[0], box[1]]]];
     const xy = q => P([q[0]*FG, q[1]*FG]), ptAt = e => e <= W ? [box[0] + e, box[1]] : e <= W + H ? [box[2], box[1] + e - W] : e <= 2*W + H ? [box[2] - (e - W - H), box[3]] : [box[0], box[3] - (e - 2*W - H)];
-    const out = [], close = a => { let u0 = 1/0, v0 = 1/0, u1 = -1/0, v1 = -1/0; for(let i = 0; i < a.length; i += 2){ if(a[i] < u0) u0 = a[i]; if(a[i] > u1) u1 = a[i]; if(a[i+1] < v0) v0 = a[i+1]; if(a[i+1] > v1) v1 = a[i+1]; } out.push({a:Float64Array.from(a), z:true, bb:[u0, v0, u1, v1]}); };
+    const out = [], close = a => out.push(LN.mk(Float64Array.from(a), true));
     for(const s0 of L){ if(s0.u) continue; const a = []; let o = s0, n = 0;
       while(o && !o.u && n++ < 1e5){ o.u = true; const p = o.p; if(o.f) for(let i = 0; i < p.length; i++) a.push(p[i]); else for(let i = p.length - 2; i >= 0; i -= 2) a.push(p[i], p[i+1]);
         const nx = (from.get(id(o.b)) || []).find(q => !q.u); if(nx){ o = nx; continue; }
@@ -862,10 +871,12 @@ function fineSheet(x0, y0, x1, y1){
     if(!starts.length && t(cells[0].corner)) close([[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]].flatMap(xy));
     cache.set(k, out); return out; };
   const bit = k => 1 << ['shj', 'me9', 'grm', 'tib', 'sup'].indexOf(k), cn = l => CI.names[(l >> 5) - 1];
-  return {key, land:() => rings('land', l => l > 0), outline:k => { const b = bit(k); return rings(k, l => (l & b) > 0); }, edge:k => { const b = bit(k); return arcs.filter(c => (c.l & b) !== (c.r & b)).map(c => c.p); },
-    borders:k => { const b = k ? bit(k) : 0; return arcs.filter(c => c.l && c.r && cn(c.l) !== cn(c.r) && !(c.l & c.r & b)).map(c => c.p); }};
+  return {key, land:() => rings('land', l => l > 0), outline:k => { const b = bit(k); return rings(k, l => (l & b) > 0); }, edge:k => { const b = bit(k); return arcs.filter(c => (c.l & b) !== (c.r & b)).map(c => c.ln); },
+    borders:k => { const b = k ? bit(k) : 0; return arcs.filter(c => c.l && c.r && cn(c.l) !== cn(c.r) && !(c.l & c.r & b)).map(c => c.ln); }};
 }
-function fineNow(k, x0, y0, x1, y1){ const mx = (x1 - x0)*.8, my = (y1 - y0)*.8; FINE = CI && k >= Math.max(6, W/130) ? fineSheet(x0 - mx, y0 - my, x1 + mx, y1 + my) : null; return FINE ? FINE.key : ''; }
+function fineNow(k, x0, y0, x1, y1){ const mx = (x1 - x0)*.8, my = (y1 - y0)*.8; FINE = CI && FULL && k >= Math.max(6, W/130) ? fineSheet(x0 - mx, y0 - my, x1 + mx, y1 + my) : null; return FINE ? FINE.key : ''; }
 const DEEP = {els:null, box:null, on:false, fk:''};   /* paths cut to the view when very close in */
+/* Version 568: the outlines, the base map and the rivers and lakes have all arrived: from now on every zoom has its full detail */
+{ let n = 3; const f = ()=>{ if(--n) return; FULL = true; countryAreas(true); if(VIEW_SET){ if(layerOn.earth || layerOn.tihamah) applyLayers(); else if(!MOVING) update(); renderInsets(); } }; ['rings', 'waterfull', 'geo'].forEach(id=>late(id, f)); late('lods', ()=>{ if(!MOVING) update(); }); }
 let chipNext = null;   /* the Go-to chip whose view go() is about to show; every other chip goes dark */
 function go(b, wide, fitH){ try { const c = chipNext; chipNext = null; focusBtns.forEach((x,j)=>x.classList.toggle('on', j === c)); } catch(e){} const t = boundsT(b, W, H, undefined, wide, fitH); sheetShift = sheetInset/2; wheelTarget = null; if(reduced) wrapSel.call(zoom.transform, t); else wrapSel.transition().duration(850).call(zoom.transform, t); }

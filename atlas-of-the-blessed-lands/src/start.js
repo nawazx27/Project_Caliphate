@@ -16,14 +16,19 @@ if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ measu
 let rt; window.addEventListener('resize', ()=>{ clearTimeout(rt); rt = setTimeout(()=>{ const c = T.invert([W/2,H/2]); size(); wrapSel.call(zoom.transform, d3.zoomIdentity.translate(W/2 - T.k*c[0], H/2 - T.k*c[1]).scale(T.k)); renderInsets(); if(!sheetMode()) document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); }, 150); });
 openToken(location.hash.slice(1), true);
 { const ml = document.getElementById('maploading'); if(ml) ml.classList.add('done'); }
-if(OVERLAY_LATER) requestAnimationFrame(()=>setTimeout(()=>{ OVERLAY_LATER = false; buildOverlay(); applyLayers(); update(); }, 0));
+if(OVERLAY_LATER) requestAnimationFrame(()=>setTimeout(()=>{ OVERLAY_LATER = false; buildOverlay(); applyLayers(); }, 0));
+requestAnimationFrame(()=>setTimeout(()=>countryAreas(false), 30));   /* Version 568: the countries' click areas, once the map is on screen */
 setTimeout(()=>whenIdle(()=>{ tiWait = false; update(); }), 700);   /* Version 534: the sharp relief pictures are asked for once the map has opened */
-setTimeout(()=>whenIdle(()=>{ landLOD(0); landLOD(1); landLOD(2); wlLOD(0); wlLOD(1); wlLOD(2); }), 1200);   /* the coarse coastlines, ready before they are needed */
-/* Version 120: every version's outline is built in quiet moments after the page opens, one per idle slot, so switching versions is
-   instant (the first switch to a version used to build it on the spot and stall the page for a second or two on a phone) */
-setTimeout(()=>{ const keys = ['tib','me9','sup','shj','grm'];
-  const next = () => { const k = keys.shift(); if(!k) return; whenIdle(()=>{ void CX.d[k]; [0,1,2].forEach(lv=>CX.lod(k, lv)); next(); }); };
-  next(); }, 2500);
+late('lods', ()=>setTimeout(()=>whenIdle(()=>[0,1,2].forEach(lv=>{ landLOD(lv); wlLOD(lv); })), 1200));   /* the coarse coastlines, ready before they are needed */
+/* Version 120: every version's outline is built in quiet moments after the page opens, one step per idle slot and none while the map moves, so switching versions is
+   instant (the first switch to a version used to build it on the spot and stall the page for a second or two on a phone). Version 568: first the full coast, borders and waters, so the first
+   zoom in does not wait for them either */
+const prebuild = ()=>{ if(!FULL){ setTimeout(prebuild, 1000); return; }
+  const jobs = [()=>CX.linesOf(XK()).forEach(LN.box), ()=>landFull().forEach(LN.box), ()=>bordersFull().forEach(LN.box), waterAll, ...WPATH.map(w=>()=>{ if(!w.d[1] && !(w.lake && NATURE_ON)) (w.d[1] = w.full()).forEach(LN.box); }),
+    ...['shj','tib','me9','sup','grm'].flatMap(k=>[()=>CX.linesOf(k), ...[0,1,2].flatMap(lv=>[()=>CX.lod(k, lv), ...['fill','line','band'].map(w=>()=>CX.seen(w, k, lv))])])];
+  const next = ()=>{ if(jobs.length) whenIdle(t=>{ do { if(!MOVING) jobs.shift()(); } while(jobs.length && !MOVING && t && t.timeRemaining && t.timeRemaining() > 12); next(); }); };
+  next(); };
+setTimeout(prebuild, 2500);
 /* rows of chips that scroll sideways fade at the edge that has more */
 { const rows = [...document.querySelectorAll('.viewbar, .focus, .toc, .insets')];
   const fade = el=>{ const more = el.scrollWidth - el.clientWidth > 4; el.classList.toggle('fadeR', more && el.scrollLeft + el.clientWidth < el.scrollWidth - 4); el.classList.toggle('fadeL', more && el.scrollLeft > 4); };

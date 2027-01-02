@@ -3,7 +3,7 @@ const proj = d3.geoMercator().fitSize([1000,1000], {type:"MultiPoint", coordinat
 /* Version 545: the sheet's edge lies in the empty Pacific at 169.3 W (190.7 E), not at 180, which runs through Fiji. Land beyond 180 is stored with longitudes up
    to 190.7 (tools/v545_pacific_seam.js), so points are placed with the plain Mercator formula: d3's own turns 181 back into -179 */
 const PX0 = proj([0, 0]), PXK = proj([1, 0])[0] - PX0[0], R2D = 180/Math.PI;
-const P = ll => { const q = proj([0, ll[1]]); return [PX0[0] + ll[0]*PXK, q[1]]; };
+LN.place(PX0[0], PX0[1], PXK); const P = ll => [PX0[0] + ll[0]*PXK, LN.yOf(ll[1])];
 const invP = p => { const q = proj.invert([PX0[0], p[1]]); return [(p[0] - PX0[0])/PXK, q[1]]; }, lon180 = l => l > 180 ? l - 360 : l;
 const gp = d3.geoPath(proj);
 /* the map sheet: everything the base map covers */
@@ -16,43 +16,27 @@ const ringD = pts => lineD(pts) + "Z";
 const runsRing = runs => { const out=[]; runs.forEach((r,i)=>r.p.forEach((pt,j)=>{ if(i>0&&j===0) return; out.push(pt); })); return out; };
 const circleRing = (c, km) => d3.geoCircle().center(c).radius(km/111.32).precision(4)().coordinates[0];
 
-/* The base map (coasts, borders, rivers, lakes, deserts) is projected once, arc by arc, and then drawn as flat lines.
-   Drawing it straight from longitude and latitude projected every shared border twice and ran the globe-curve and
-   clipping steps on every point; the lines that come out are the same. */
-const projTopo = geo => { const t = geo.transform, sx = t ? t.scale[0] : 1, sy = t ? t.scale[1] : 1, tx = t ? t.translate[0] : 0, ty = t ? t.translate[1] : 0;
-  return {type:'Topology', objects:geo.objects, arcs:geo.arcs.map(arc=>{ let x = 0, y = 0;
-    return arc.map(p=>{ if(t){ x += p[0]; y += p[1]; } else { x = p[0]; y = p[1]; } return P([x*sx + tx, y*sy + ty]); }); })}; };
-const geoP = projTopo(geo), geoLoP = projTopo(geoLo);
-const gpP = d3.geoPath();   /* for shapes already projected */
-/* Version 534: Natural Earth draws the leased ground of the Baikonur launch site as if it were a country (a ring in the middle of Kazakhstan); it is Kazakhstan's land, so no border is drawn round it */
-[geoP, geoLoP].forEach(t=>t.objects.countries.geometries.forEach(g=>{ if(g.properties.n === 'Baikonur') g.properties.n = 'Kazakhstan'; }));
-const realBorder = (a, b) => a !== b && a.properties.n !== b.properties.n;
-const countries = topojson.feature(geoP, geoP.objects.countries);
-/* Version 528: the full land outline (the merged countries and its path) is made the first time it is needed (zoomed in, or the detail maps), not at opening */
-const GEO_SIG = geo.arcs.length + ':' + geo.arcs.reduce((t, a) => t + a.length, 0);   /* lets the page check build.js made the coarse copies from this same base map */
-let LAND_D_ = null; const landD = () => LAND_D_ || (LAND_D_ = gpP(topojson.merge(geoP, geoP.objects.countries.geometries)));
-const arabLand = topojson.merge(geoP, geoP.objects.countries.geometries.filter(g=>ARAB_IDS.includes(String(g.id))));
-const borders = topojson.mesh(geoP, geoP.objects.countries, realBorder);
-const deserts = topojson.feature(geoP, geoP.objects.deserts);
-const disputed = topojson.feature(geoP, geoP.objects.disputed);
-let landPSet = false;   /* Version 528: the detail maps' full land outline (landP) is written the first time they are drawn (src/eng_d.js), not at opening */
-const landLo = topojson.merge(geoLoP, geoLoP.objects.countries.geometries);
-const bordersLo = topojson.mesh(geoLoP, geoLoP.objects.countries, realBorder);
+/* The base map (coasts, borders, deserts) comes as arcs, each shared border once, and lists of arcs for what is drawn (build.js). An arc is unpacked and placed on the map the first time
+   something needs it. Version 568: before, the whole world was unpacked point by point at opening, twice over, though the opening view draws from the coarse copies */
+const baseArcs = (name, q) => { let at = null; const had = []; return i => had[i] || (had[i] = (()=>{ const [s, a, e] = ROWS[name]; if(!at) at = LN.starts(s, a, e); return LN.degrees(s, at[i], e, q); })()); };
+const arcLo = baseArcs('lo', 1000), arcFew = baseArcs('few', 10000), arcGeo = baseArcs('geo', 10000);
+/* closed: areas, without the point that repeats the first; otherwise open lines */
+const joined = (lists, arc, closed) => lists.map(r => { const a = LN.join(r, arc); return LN.mk(closed ? a.subarray(0, a.length - 2) : a, closed); });
+const listRow = name => LN.lists(...ROWS[name]), listText = t => LN.lists(t, 0, t.length), once = f => { let v; return () => v || (v = f()); };
+const landLo = once(()=>joined(listRow('lo.land'), arcLo, true)), bordersLo = once(()=>joined(listRow('lo.bord'), arcLo, false)), landFull = once(()=>joined(listRow('geo.land'), arcGeo, true)), bordersFull = once(()=>joined(listRow('geo.bord'), arcGeo, false));
+const BASE = JSON.parse(blockText('base'));
+/* FULL: everything needed for the finest detail has arrived (the outlines, the base map, the rivers and lakes). Until then the page draws its coarser copies at every zoom (set after DEEP in src/eng_c.js) */
+let FULL = false;
 
 /* ---------------- main map scaffold ---------------- */
 const svg = d3.select('#map');
 const wrapEl = document.getElementById('mapwrap');
 const sdefs = svg.append('defs');
-/* the main map has its own copy of the land outline (landMP), so it can be swapped for coarser copies while zoomed out;
-   the detail maps keep using the full one (landP) */
-/* Version 100: islands the base map does not draw (Kastellorizo, Ro, Strongyli, Psomi; tools/kastellorizo.py) are part of the land.
-   Version 101: they are added to the land outline itself, every level of detail, not as a second shape in the land clip: a clip made
-   of two shapes put the browser on a slow path that took over 20 seconds to redraw some views */
-const EXTRA_LAND_D = CALIPH.extraLand ? CALIPH.extraLand.polys.map(poly=>poly.map(rg=>ringD(rg)).join('')).join('') : '';
+/* the main map's land outline (landMP), swapped for coarser copies while zoomed out; the detail maps cut theirs from the full one (src/eng_d.js) */
 const landMP = sdefs.append('path').attr('id','landMP').attr('d', '');   /* Version 528: filled by the first redraw at the level of detail for its zoom (landLv starts at -1), so opening does not hand the browser the full outline first */
 sdefs.append('clipPath').attr('id','landclip').append('use').attr('href','#landMP');
 const landLoP = sdefs.append('path').attr('id','landLoP');   /* its shape is set for the zoom in render (wlLOD) */
-sdefs.append('clipPath').attr('id','arabclip').append('path').attr('d', gpP(arabLand));
+const arabP = sdefs.append('clipPath').attr('id','arabclip').append('path'); let arabSet = false;   /* the Arabian Peninsula's countries, for Tihāmah's fill: written when that layer is first shown (applyLayers) */
 svg.append('rect').attr('width','100%').attr('height','100%').attr('fill','var(--sea)');
 /* Version 227: engraved sea, fine horizontal rules as in printed book maps */
 { const pt = sdefs.append('pattern').attr('id','engr').attr('patternUnits','userSpaceOnUse').attr('width',8).attr('height',3.2);
@@ -79,9 +63,11 @@ const reliefWorld = gRelief.append('image').attr('class','relief').attr('x', w0[
 /* Version 545: the same picture once more, a world's width to the east, for the strip beyond 180; drawn only while that strip is in view */
 const reliefWorld2 = gRelief.append('image').attr('class','relief').attr('x', w1[0]).attr('y', w0[1]).attr('width', w1[0]-w0[0]).attr('height', w1[1]-w0[1]).attr('preserveAspectRatio','none').style('display','none');
 /* Version 228: the world relief is decoded after the page has opened (about 0.1-0.2 s of work at start-up otherwise) */
-{ const setW = ()=>reliefWorld.attr('href', RELIEF2); if(window.requestIdleCallback) requestIdleCallback(setW, {timeout:2500}); else setTimeout(setW, 1200); }
+let RELIEF2 = '', RELIEF3 = '';   /* Version 568: these two pictures come after the map's opening view */
+late('relief2', ()=>{ RELIEF2 = blockText('relief2'); const setW = ()=>reliefWorld.attr('href', RELIEF2); if(window.requestIdleCallback) requestIdleCallback(setW, {timeout:2500}); else setTimeout(setW, 1200); });
+late('relief3', ()=>{ RELIEF3 = blockText('relief3'); if(k0Relief && !MOVING) drawRelief(T.k); }); let k0Relief = false;
 const RELIEF_W = r1[0]-r0[0], RELIEF_PX = 2680;   /* the relief picture is 2680 pixels wide and covers the old sheet */
-const reliefImg = gRelief.append('image').attr('class','relief').attr('href', RELIEF).attr('x', r0[0]).attr('y', r0[1]).attr('width', r1[0]-r0[0]).attr('height', r1[1]-r0[1]).attr('preserveAspectRatio','none');
+const reliefImg = gRelief.append('image').attr('class','relief').attr('href', blockText('relief1')).attr('x', r0[0]).attr('y', r0[1]).attr('width', r1[0]-r0[0]).attr('height', r1[1]-r0[1]).attr('preserveAspectRatio','none');
 /* Version 515: a sharp relief of real elevation for the heartlands, 22-64 E, 8-44 N (relief_heart.webp, tools/v515_relief_detail.py). It holds only
    the shade of the land (single ridges, wadis, scarps) in sepia with transparency, laid over the old picture with the normal blend (the
    old picture's overlay blend can hardly darken pale parchment). It is drawn only when zoomed in, where the old picture is enlarged into
@@ -95,14 +81,15 @@ let reliefHeartSet = false; const RH_W = RH1[0]-RH0[0], RH_PX = 2040;
    cannot be fetched, the pictures inside the page are drawn as before. They sit in their own group, which undoes the map's scale, so their
    edges can be put on whole screen points and no hairline shows between two of them */
 const gTiles = gRelief.append('g').attr('class','relief-tiles');
-world.append('g').attr('data-layer','desert').selectAll('path').data(deserts.features).join('path').attr('class','desert').attr('d', gpP);
+world.append('g').attr('data-layer','desert').selectAll('path').data(BASE.deserts).join('path').attr('class','desert').attr('d', d=>LN.path(joined(listText(d.r), arcFew, true)));
 const gCountries = world.append('g').attr('data-layer','modern');
 /* Version 528: the countries are never painted, only clicked (.country in style.css), so their click areas come from the simple copy
    (landlo.json); the full-detail shapes would make every redraw walk the whole world's borders for nothing */
-const COUNTRY_LO = new Map(topojson.feature(geoLoP, geoLoP.objects.countries).features.map(f=>[f.id + '|' + f.properties.n, f]));
-gCountries.selectAll('path').data(countries.features).join('path').attr('class','country').attr('d', d=>{ const lo = COUNTRY_LO.get(d.id + '|' + d.properties.n); return (lo && lo.geometry && gpP(lo)) || gpP(d); })
-  .on('click', (e,d)=>{ e.stopPropagation(); showInfo('modern', d.properties.n); markSel(null); openSheet('infocard'); })
-  .append('title').text(d=>d.properties.n);
+/* Version 568: written once the map is on screen (countryAreas, src/start.js); the few countries too small for the simple copy, from the base map when it arrives */
+gCountries.selectAll('path').data(BASE.countries).join('path').attr('class','country')
+  .on('click', (e,d)=>{ e.stopPropagation(); showInfo('modern', d[1]); markSel(null); openSheet('infocard'); })
+  .append('title').text(d=>d[1]);
+const countryAreas = small => gCountries.selectAll('path').each(function(d, i){ if(!!d[2] === small) return; const L = d[2] ? joined(listText(d[2]), arcLo, true) : ROWS['geo.c' + i] ? joined(listRow('geo.c' + i), arcGeo, true) : []; this.__rings = L; this.setAttribute('d', this.__d0 = LN.path(L)); });   /* its lines are kept, so render need not read the text back */
 /* Version 534: the rivers. Natural Earth's rivers, whole (src/water.json, tools/v534_rivers_lakes.py), in groups by rank: the great rivers and the next
    rank at every zoom, the smaller ones as you come closer (RIV_K). Rivers with their own end-to-end tracing from OpenStreetMap (the four rivers of
    the hadith, Version 430; the Aras, the Amu and Syr Darya, Versions 512-525; the Tigris, the Orontes, the Zabs, the Karun and others, Version 534) are drawn
@@ -111,11 +98,12 @@ gCountries.selectAll('path').data(countries.features).join('path').attr('class',
 const FOUR_R = JSON.parse(document.getElementById('fourrivers').textContent);
 const TRACED_R = JSON.parse(document.getElementById('tracedrivers').textContent);
 const WATER = JSON.parse(document.getElementById('water').textContent);
-/* the same drawing as lineD and ringD, straight from the Mercator formula (these are the longest lines on the page) */
-const fastD = pts => { let d = ''; for(const p of unpackRings(pts)) d += (d ? 'L' : 'M') + Math.round((PX0[0] + p[0]*PXK)*100)/100 + ',' + Math.round((PX0[1] - Math.log(Math.tan(Math.PI/4 + p[1]*Math.PI/360))*R2D*PXK)*100)/100; return d; };
-const linesD = parts => parts.map(fastD).join(''), ringsD = rings => rings.map(r=>fastD(r) + 'Z').join('');
+/* a packed line (or a list of points) in map units */
+const lineOf = (p, z) => { if(typeof p === 'string') return LN.mk(LN.degrees(p, 1, p.length, 1000), z); const a = new Float64Array(2*p.length); p.forEach((c, i) => { const q = P(c); a[2*i] = q[0]; a[2*i+1] = q[1]; }); return LN.mk(a, z); };
+const to2 = L => { for(const {a} of L) for(let i = 0; i < a.length; i++) a[i] = Math.round(a[i]*100)/100; return L; }, linesOf = parts => to2(parts.map(p => lineOf(p, false))), ringsOf = rings => to2(rings.map(p => lineOf(p, true)));
+let WATER_ALL = null; const waterAll = () => WATER_ALL || (WATER_ALL = JSON.parse(blockText('waterfull')));   /* Version 568: the full rivers, lakes and salt lakes, after the opening view */
 const RIV_K = [0, 0.75, 1.5];   /* the zoom each rank is drawn from */
-const WPATH = [];   /* {el, lo, full, minK}: every water path, its two copies made when first needed (waterLOD in src/eng_c.js) */
+const WPATH = [];   /* {el, lo, full, minK}: every water path, its two copies made when first needed (waterLOD in src/eng_c.js); lo and full give lines */
 const waterPath = (g, cls, lo, full, minK) => { const el = g.append('path').attr('class', cls); WPATH.push({el, lo, full, minK: minK || 0, d:[null, null], lv:-1, lake:/\blake/.test(cls) || !cls}); return el; };
 /* Versions 551 to 553: "Nature restored", a layer of every version (Nawaz: "Do a natural earth for all versions accurately"): the version as if every human damage were undone.
    The green cover is one set of pictures beside the page for all five (nature/a for the whole view, nature/b close in; drawNature in src/eng_c.js), fetched when the layer is first
@@ -128,7 +116,7 @@ let NATURE_ON = null; const NATURE = JSON.parse(document.getElementById('nature'
 const NAT_ROOM = {};
 /* natRoom(version)(x, y), map units: how far the outline is, straight east or west; below zero inside it. The outline's edges are kept in rows, so one question reads only a few of them */
 const natRoom = k => { if(NAT_ROOM[k]) return NAT_ROOM[k];
-  const E = []; let y0 = 1e9, y1 = -1e9; for(const a of CX.linesOf(k)){ const n = a.length; for(let i = 0; i < n; i += 2){ const j = (i + 2) % n; if(a[i+1] !== a[j+1]) E.push(a[i], a[i+1], a[j], a[j+1]); if(a[i+1] < y0) y0 = a[i+1]; if(a[i+1] > y1) y1 = a[i+1]; } }
+  const E = []; let y0 = 1e9, y1 = -1e9; for(const {a} of CX.linesOf(k)){ const n = a.length; for(let i = 0; i < n; i += 2){ const j = (i + 2) % n; if(a[i+1] !== a[j+1]) E.push(a[i], a[i+1], a[j], a[j+1]); if(a[i+1] < y0) y0 = a[i+1]; if(a[i+1] > y1) y1 = a[i+1]; } }
   const N = 3000, h = (y1 - y0)/N || 1, rows = Array.from({length:N}, ()=>[]), row = y => Math.max(0, Math.min(N - 1, Math.floor((y - y0)/h)));
   for(let e = 0; e < E.length; e += 4){ const p = row(Math.min(E[e+1], E[e+3])), q = row(Math.max(E[e+1], E[e+3])); for(let r = p; r <= q; r++) rows[r].push(e); }
   return NAT_ROOM[k] = (x, y) => { if(y < y0 || y > y1) return 1e9; let odd = false, gap = 1e9;
@@ -136,28 +124,29 @@ const natRoom = k => { if(NAT_ROOM[k]) return NAT_ROOM[k];
     return odd ? -gap : gap; }; };
 /* the stretches of these lines (flat x,y arrays) outside a version's outline; a long straight border is tried every quarter of a degree, a crossing is found by halving */
 const natCut = (lines, k) => { const room = natRoom(k), out = (x, y) => room(x, y) >= 0, step = (P([1,0])[0] - P([0,0])[0])/4, res = [];
-  for(const a of lines){ let cur = null, px = a[0], py = a[1], po = out(px, py); if(po) cur = [px, py];
+  for(const {a} of lines){ let cur = null, px = a[0], py = a[1], po = out(px, py); if(po) cur = [px, py];
     for(let i = 2; i < a.length; i += 2){ const ex = a[i], ey = a[i+1], sx = px, sy = py, m = Math.max(1, Math.ceil(Math.hypot(ex - sx, ey - sy)/step));
       for(let t = 1; t <= m; t++){ const x = t === m ? ex : sx + (ex - sx)*t/m, y = t === m ? ey : sy + (ey - sy)*t/m, o = out(x, y);
         if(o !== po){ let ix = o ? px : x, iy = o ? py : y, ox = o ? x : px, oy = o ? y : py; for(let q = 0; q < 14; q++){ const mx = (ix + ox)/2, my = (iy + oy)/2; if(out(mx, my)){ ox = mx; oy = my; } else { ix = mx; iy = my; } }
           if(o) cur = [ox, oy]; else { cur.push(ox, oy); res.push(cur); cur = null; } }
         if(o && (t === m || o !== po)) cur.push(x, y); px = x; py = y; po = o; } }
     if(cur && cur.length > 2) res.push(cur); }
-  return res; };
+  return res.map(r => LN.mk(Float64Array.from(r), false)); };
 const natSet = L => NATURE_ON ? L.filter(q => q[0] & natBit()).flatMap(q => q[1]) : [];
 const gNature = world.append('g').attr('class','nature').attr('data-layer','earthOn').style('display','none'), gNatPics = gNature.append('g').attr('clip-path','url(#caliphxclip)').append('g');
-waterPath(gNature, 'marsh', ()=>ringsD(natSet(NATURE.marsh)), ()=>ringsD(natSet(NATURE.marsh))); WPATH[WPATH.length-1].lake = true;   /* drawn anew for each version, like the lakes */
-{ const gR = world.append('g'); WATER.rivers.slice().sort((a, b)=>b.z - a.z).forEach(b=>waterPath(gR, 'river' + (b.c ? ' ' + b.c : b.z ? ' minor' : ''), ()=>linesD(b.lo), ()=>linesD(b.parts), RIV_K[b.z]));
-  const gF = world.append('g'); TRACED_R.filter(r=>!r.area).forEach(r=>waterPath(gF, 'river ' + (r.cls || 'minor'), ()=>linesD(r.lo), ()=>linesD(r.parts), r.cls ? 0 : RIV_K[1]).attr('data-river', r.k).append('title').text(r.n));
-  FOUR_R.forEach(r=>waterPath(gF, 'river major four', ()=>linesD(r.lo), ()=>linesD(r.parts)).attr('data-river', r.k).append('title').text(r.n + ' · one of the four rivers of Muslim 2839')); }
+waterPath(gNature, 'marsh', ()=>ringsOf(natSet(NATURE.marsh)), ()=>ringsOf(natSet(NATURE.marsh))); WPATH[WPATH.length-1].lake = true;   /* drawn anew for each version, like the lakes */
+{ const gR = world.append('g'); WATER.rivers.map((b, i)=>({b, i})).sort((a, b)=>b.b.z - a.b.z).forEach(({b, i})=>waterPath(gR, 'river' + (b.c ? ' ' + b.c : b.z ? ' minor' : ''), ()=>linesOf(b.lo), ()=>linesOf(waterAll().rivers[i]), RIV_K[b.z]));
+  const gF = world.append('g'); TRACED_R.filter(r=>!r.area).forEach(r=>waterPath(gF, 'river ' + (r.cls || 'minor'), ()=>linesOf(r.lo), ()=>linesOf(r.parts), r.cls ? 0 : RIV_K[1]).attr('data-river', r.k).append('title').text(r.n));
+  FOUR_R.forEach(r=>waterPath(gF, 'river major four', ()=>linesOf(r.lo), ()=>linesOf(r.parts)).attr('data-river', r.k).append('title').text(r.n + ' · one of the four rivers of Muslim 2839')); }
 const gLava = world.append('g').attr('data-layer','lava');
 LAVA.forEach(l=>gLava.append('path').attr('class','lavaf').attr('data-sel','lava').attr('d', ringD(l.p)).on('click', e=>{ e.stopPropagation(); select('lava'); }).append('title').text(l.n+' (approximate)'));
 const gFill = world.append('g').attr('clip-path','url(#landclip)');
 /* Version 534: seas and lakes that hold water in some years or seasons only (salt lakes, chotts, hamuns from OpenStreetMap; the Aral's eastern basin, Version 533): a pale sheet with a dashed shore */
-waterPath(world, 'oldsea', ()=>ringsD(WATER.seasLo), ()=>ringsD(WATER.seas));
-TRACED_R.filter(r=>r.area && !r.lake).forEach(r=>waterPath(world, 'oldsea', ()=>ringsD(r.lo), ()=>ringsD(r.parts)).attr('data-river', r.k).append('title').text(r.n));
+waterPath(world, 'oldsea', ()=>ringsOf(WATER.seasLo), ()=>ringsOf(waterAll().seas));
+TRACED_R.filter(r=>r.area && !r.lake).forEach(r=>waterPath(world, 'oldsea', ()=>ringsOf(r.lo), ()=>ringsOf(r.parts)).attr('data-river', r.k).append('title').text(r.n));
 /* today's lakes and reservoirs, from OpenStreetMap where the versions reach (Version 534) with the Aral as it is today (Version 533, tools/v533_aral_current.py), from Natural Earth elsewhere */
-const ARAL_R = TRACED_R.filter(r=>r.lake).flatMap(r=>r.polys.flat()), lakesNow = (L, lv)=>{ if(!NATURE_ON) return ringsD(L.concat(ARAL_R)); const o = lv ? NATURE.off : NATURE.offLo, b = natBit(); return ringsD(L.filter((r, i)=>!(o[i] & b)).concat(natSet(NATURE.lakes), b > 1 ? [] : ARAL_R)); }, lakeLo = ()=>lakesNow(WATER.lakesLo, 0), lakeFull = ()=>lakesNow(WATER.lakes, 1);
+const ARAL_R = TRACED_R.filter(r=>r.lake).flatMap(r=>r.polys.flat()), lakesNow = (L, lv)=>{ if(!NATURE_ON) return ringsOf(L.concat(ARAL_R)); const o = lv ? NATURE.off : NATURE.offLo, b = natBit(); return ringsOf(L.filter((r, i)=>!(o[i] & b)).concat(natSet(NATURE.lakes), b > 1 ? [] : ARAL_R)); };
+const LAKES = {}, lakeLo = ()=>LAKES['lo' + NATURE_ON] || (LAKES['lo' + NATURE_ON] = lakesNow(WATER.lakesLo, 0)), lakeFull = ()=>LAKES['full' + NATURE_ON] || (LAKES['full' + NATURE_ON] = lakesNow(waterAll().lakes, 1));   /* the four lake paths share one set of lines */
 waterPath(world.append('g'), 'lake', lakeLo, lakeFull);
 /* lakes ringed inside their shores like the seas (an engraved water line just within the shore) */
 const lakeRings = world.append('g').attr('clip-path','url(#lakeclip)');
@@ -166,141 +155,34 @@ const lakeRings = world.append('g').attr('clip-path','url(#lakeclip)');
 const gGrat = world.append('g').attr('data-layer','graticule').style('pointer-events','none');
 const gratPath = gGrat.append('path').attr('class','grat');
 /* borders: a simplified line at small scales, the full line close in (swapped in render) */
-const BORD = {full: gpP(borders), lo: gpP(bordersLo), cur: null, els: null};
+const BORD = {lo: LN.path(bordersLo()), els: null};
 { const gb = world.append('g').attr('data-layer','modern'); BORD.els = [gb.append('path').attr('class','mborder-halo'), gb.append('path').attr('class','mborder')]; }
 /* Close in, the browser pays for a long dashed line along its whole length, even the part far off screen: the border
-   mesh alone took seconds per frame at the scale of the ḥarams. So above zoom 4 the borders and the outlines are
-   redrawn as just the stretch near the view (see render). Lines are projected once and clipped as straight segments. */
-const projLines = lines => lines.map(r=>{ const a = new Float64Array(r.length*2); r.forEach((c,i)=>{ const p = P(c); a[2*i]=p[0]; a[2*i+1]=p[1]; }); return a; });
-function clipD(lines, x0, y0, x1, y1){
-  let out = ''; const f = v => v.toFixed(3);
-  const code = (x,y)=> (x<x0?1:x>x1?2:0) | (y<y0?4:y>y1?8:0);
-  for(const a of lines){
-    let pen = false;
-    for(let i=0; i+3<a.length; i+=2){
-      const ax=a[i], ay=a[i+1], bx=a[i+2], by=a[i+3], ca=code(ax,ay), cb=code(bx,by);
-      if(ca & cb){ pen = false; continue; }
-      if(!(ca|cb)){ if(!pen){ out += 'M'+f(ax)+','+f(ay); pen = true; } out += 'L'+f(bx)+','+f(by); continue; }
-      const dx=bx-ax, dy=by-ay; let t0=0, t1=1, ok=true;
-      for(const [pp,q] of [[-dx,ax-x0],[dx,x1-ax],[-dy,ay-y0],[dy,y1-ay]]){
-        if(pp===0){ if(q<0){ ok=false; break; } continue; }
-        const r = q/pp; if(pp<0){ if(r>t1){ ok=false; break; } if(r>t0) t0=r; } else { if(r<t0){ ok=false; break; } if(r<t1) t1=r; }
-      }
-      if(!ok){ pen = false; continue; }
-      if(t0>0 || !pen) out += 'M'+f(ax+t0*dx)+','+f(ay+t0*dy);
-      out += 'L'+f(ax+t1*dx)+','+f(ay+t1*dy);
-      pen = t1 === 1;
-    }
-  }
-  return out;
-}
-/* Very close in (al-Aqṣā, the ḥarams) every other path is cut to the area near the view as well: the browser otherwise
-   walks every vertex of the coast, the regions and the land clip on every frame, at coordinates hundreds of thousands
-   of pixels wide. Paths are read back from their own d strings (M, L and Z only); anything else is left alone. */
-function parseD(d){
-  if(!d || /[^MLZ0-9.,\-\se]/.test(d)) return null;
-  const rings = []; let cur = null; const re = /([MLZ])([^MLZ]*)/g; let m;
-  while((m = re.exec(d))){
-    if(m[1] === 'Z'){ if(cur) cur.z = true; continue; }
-    if(m[1] === 'M'){ cur = {p:[], z:false}; rings.push(cur); }
-    if(!cur) return null;
-    const nums = m[2].split(/[ ,]+/); for(const v of nums) if(v !== '') cur.p.push(+v);
-  }
-  return rings.map(r=>{ const a = Float64Array.from(r.p); let x0=Infinity, y0=Infinity, x1=-Infinity, y1=-Infinity;
-    for(let i=0;i<a.length;i+=2){ const x=a[i], y=a[i+1]; if(x<x0) x0=x; if(x>x1) x1=x; if(y<y0) y0=y; if(y>y1) y1=y; }
-    return {a, z:r.z, bb:[x0,y0,x1,y1]}; });
-}
-function clipRing(a, x0, y0, x1, y1){   /* Sutherland–Hodgman against the box */
-  let pts = Array.from(a);
-  const n0 = pts.length; if(n0 >= 4 && pts[0] === pts[n0-2] && pts[1] === pts[n0-1]) pts.length = n0 - 2;
-  for(const [ax, val, sg] of [[0,x0,1],[0,x1,-1],[1,y0,1],[1,y1,-1]]){
-    const n = pts.length/2; if(!n) break; const out = [];
-    const inside = (x,y)=> sg*((ax ? y : x) - val) >= 0;
-    for(let i=0;i<n;i++){
-      const cx = pts[2*i], cy = pts[2*i+1], j = (i+n-1)%n, px = pts[2*j], py = pts[2*j+1];
-      const ci = inside(cx,cy), pi = inside(px,py);
-      if(ci !== pi){ const t = ((ax ? py : px) - val)/((ax ? py - cy : px - cx) || 1e-12); out.push(px + t*(cx-px), py + t*(cy-py)); }
-      if(ci) out.push(cx, cy);
-    }
-    pts = out;
-  }
-  return pts;
-}
-function clipPathD(rings, x0, y0, x1, y1){
-  const f = v => v.toFixed(3); let out = '';
-  for(const r of rings){
-    const b = r.bb;
-    if(b[2] < x0 || b[0] > x1 || b[3] < y0 || b[1] > y1) continue;   /* wholly outside */
-    if(b[0] >= x0 && b[2] <= x1 && b[1] >= y0 && b[3] <= y1){   /* wholly inside: as drawn */
-      out += 'M' + f(r.a[0]) + ',' + f(r.a[1]); for(let i=2;i<r.a.length;i+=2) out += 'L' + f(r.a[i]) + ',' + f(r.a[i+1]); if(r.z) out += 'Z'; continue; }
-    if(r.z){ const p = clipRing(r.a, x0, y0, x1, y1); if(p.length < 6) continue;
-      out += 'M' + f(p[0]) + ',' + f(p[1]); for(let i=2;i<p.length;i+=2) out += 'L' + f(p[i]) + ',' + f(p[i+1]); out += 'Z'; }
-    else out += clipD([r.a], x0, y0, x1, y1);
-  }
-  return out;
-}
-/* Level of detail. The land outline has about 52,000 points, far more than the screen can show when zoomed out, and
-   the browser walks every one of them each time the map is redrawn (as the fill, the stroke and the clip for every
-   region). So coarser copies are drawn at small scales; each keeps the shape to within about a third of a pixel at the
-   largest scale it is used at. Douglas-Peucker on every ring; a ring smaller than the tolerance disappears. */
-function simplifyD(d, eps){
-  const rings = parseD(d); if(!rings) return d;
-  let out = ''; const f = v => v.toFixed(2), e2 = eps*eps;
-  for(const r of rings){
-    const a = r.a, n = a.length/2, b = r.bb; if(n < 3 || Math.max(b[2]-b[0], b[3]-b[1]) < eps) continue;
-    const keep = new Uint8Array(n); keep[0] = keep[n-1] = 1; const st = [0, n-1];
-    while(st.length){
-      const j = st.pop(), i = st.pop(); if(j - i < 2) continue;
-      const ax = a[2*i], ay = a[2*i+1], dx = a[2*j]-ax, dy = a[2*j+1]-ay, L2 = dx*dx + dy*dy; let md = -1, mi = -1;
-      for(let k = i+1; k < j; k++){ const px = a[2*k]-ax, py = a[2*k+1]-ay; let d2;
-        if(L2 === 0) d2 = px*px + py*py; else { let t = (px*dx + py*dy)/L2; t = t < 0 ? 0 : t > 1 ? 1 : t; const qx = px - t*dx, qy = py - t*dy; d2 = qx*qx + qy*qy; }
-        if(d2 > md){ md = d2; mi = k; } }
-      if(md > e2){ keep[mi] = 1; st.push(i, mi, mi, j); }
-    }
-    let s = '', c = 0; for(let i = 0; i < n; i++) if(keep[i]){ s += (c ? 'L' : 'M') + f(a[2*i]) + ',' + f(a[2*i+1]); c++; }
-    if(c >= (r.z ? 3 : 2)) out += s + (r.z ? 'Z' : '');
-  }
-  return out;
-}
-/* Version 562: with every islet on the map, thousands of them are smaller than a dot when zoomed out. What cannot be seen on them is not painted: the gold band under 4 pixels (the line covers it),
-   fills under 2 pixels (the same), and of specks closer together than 2 pixels one line stands for all. d: a path; px: one pixel in its units */
-function seenD(d, px, min, one){ const seen = new Set(); let out = '';
-  for(const s of d.match(/M[^M]*/g) || []){ if(s.length > 400 || s[s.length-1] !== 'Z'){ out += s; continue; }
-    let x0 = 1/0, y0 = 1/0, x1 = -1/0, y1 = -1/0; const v = s.slice(1, -1).split(/[L,]/); for(let i = 0; i < v.length; i += 2){ const x = +v[i], y = +v[i+1]; if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
-    const m = Math.max(x1 - x0, y1 - y0)/px; if(m >= min){ out += s; continue; } if(!one) continue;
-    const c = Math.round((x0 + x1)/2/(one*px)) + ',' + Math.round((y0 + y1)/2/(one*px)); if(!seen.has(c)){ seen.add(c); out += s; } }
-  return out; }
-const seenL = (L, px, min) => L.filter(a => { if(a.sz === undefined){ const n = a.length; if(a[0] !== a[n-2] || a[1] !== a[n-1]) a.sz = 1/0; else { let x0 = 1/0, y0 = 1/0, x1 = -1/0, y1 = -1/0; for(let i = 0; i < n; i += 2){ if(a[i] < x0) x0 = a[i]; if(a[i] > x1) x1 = a[i]; if(a[i+1] < y0) y0 = a[i+1]; if(a[i+1] > y1) y1 = a[i+1]; } a.sz = Math.max(x1 - x0, y1 - y0); } } return a.sz >= min*px; });
+   mesh alone took seconds per frame at the scale of the ḥarams. So the borders and the outlines are redrawn as just the
+   stretch near the view (see render and src/lines.js), and very close in (al-Aqṣā, the ḥarams) every other path is cut to the
+   area near the view as well: the browser otherwise walks every vertex of the coast, the regions and the land clip on every
+   frame, at coordinates hundreds of thousands of pixels wide. */
+const projLines = lines => lines.map(r=>{ const a = new Float64Array(r.length*2); r.forEach((c,i)=>{ const p = P(c); a[2*i]=p[0]; a[2*i+1]=p[1]; }); return LN.mk(a, false); });
 const LV_K = [0.25, 0.6, 1.5], kStep = () => 2**Math.ceil(Math.log2(T.k));   /* the closest zoom a copy is used at */
-/* used below k 0.6, below k 1.5, and from there on; each coarse copy is made the first time it is needed, and the
-   other one a moment after the page has settled, so opening the page does not wait for both */
-const LAND_EPS = [3, 0.8, 0.3], LAND_LODC = [null, null, null, null], WL_C = [];   /* Version 386: the extra islands stay drawn at full detail (they used to drop out after the first zoom) */
-let PRE_CX = null, PRE_CXS = {};   /* Version 123: V2's coarse outline copies made by build.js */   /* Version 65: a coarsest copy for the whole-world view */
-/* Version 98: the two coarsest copies come ready-made with the page (build.js); they are used only if they were made from this same coastline */
-{ const pre = JSON.parse(document.getElementById('landlod').textContent);
-  const unpackD = rings => rings.map(s => { let i = 1, x = 0, y = 0, out = '';
-    const num = () => { let r = 0, sh = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 0x1f) << sh; sh += 5; } while(b >= 0x20); return (r & 1) ? ~(r >> 1) : r >> 1; };
-    while(i < s.length){ x += num(); y += num(); out += (out ? 'L' : 'M') + (x/100).toFixed(2) + ',' + (y/100).toFixed(2); }
-    return out + (s[0] === 'Z' ? 'Z' : ''); }).join('');
-  const lazy = (o, i, v) => Object.defineProperty(o, i, {configurable:true, get(){ const d = unpackD(v); Object.defineProperty(o, i, {value:d, writable:true}); return d; }, set(d){ Object.defineProperty(o, i, {value:d, writable:true}); }});
-  if(pre.sig === GEO_SIG){ pre.lod.forEach((v, i) => { if(i < 2 || !EXTRA_LAND_D) lazy(LAND_LODC, i, v); }); pre.wl.forEach((v, i) => lazy(WL_C, i, v)); }
-  if(pre.cx) PRE_CX = {k:pre.cx.k || 'sas', n:pre.cx.n, lod:pre.cx.lod.map(unpackD)};
-  PRE_CXS = {}; (pre.cxs || []).forEach(c => { PRE_CXS[c.k] = {n:c.n, packed:c.lod, unpack:unpackD}; }); }   /* Version 508: every version's coarse copies, unpacked when first drawn */
-const cxLv = () => T.k < 0.25 ? 0 : T.k < 0.6 ? 1 : T.k < 1.5 ? 2 : 3;   /* the level of detail for the zoom (the coastline's steps) */
-const landLOD = lv => LAND_LODC[lv] || (LAND_LODC[lv] = lv === 3 ? landD() + EXTRA_LAND_D : simplifyD(lv === 2 ? landD() + EXTRA_LAND_D : landD(), LAND_EPS[lv]));
+/* Level of detail (LN.thin and LN.seen in src/lines.js): which copy a zoom is drawn from: 0 below k 0.25, 1 below 0.6, 2 below 1.5, 3 the full lines. Every copy of the land and the two coarsest of each
+   outline come ready-made with the page (build.js). Version 568: if the copy wanted has not arrived yet, the nearest one that has is drawn for the moment */
+const wantLv = () => T.k < 0.25 ? 0 : T.k < 0.6 ? 1 : T.k < 1.5 ? 2 : 3;
+const landHas = lv => lv === 3 ? FULL : !!ROWS['land' + lv], landLvNow = () => { const w = wantLv(); return landHas(w) ? w : 2; };
+const LAND_D = [], WL_D = [], landLOD = lv => LAND_D[lv] || (LAND_D[lv] = LN.path(LN.coarse(...ROWS['land' + lv])));
 /* Version 562: the coast the water lines follow, as coarse as their soft strokes allow at each zoom (they are seven wide strokes, the dearest thing on the map to paint) */
-const wlLOD = lv => WL_C[lv] || (WL_C[lv] = lv === 3 ? gpP(landLo) : seenD(simplifyD(wlLOD(3), [8, 2.8, 1.1][lv]), 1/LV_K[lv], 5, 0));
+const wlLOD = lv => WL_D[lv] || (WL_D[lv] = LN.path(LN.coarse(...ROWS['wl' + lv])));
+/* A shape on the page is either path text, or (close in) lines of which render writes the part near the view. putText and putLines tell render which */
+const putText = (el, d) => { el.__src = null; el.__dc = undefined; el.setAttribute('d', d); }, putLines = (el, src) => { el.__src = src; el.__new = true; };
 const whenIdle = f => (window.requestIdleCallback ? requestIdleCallback(f, {timeout:4000}) : setTimeout(f, 1500));
 let landLv = -1, VIEW_SET = false;   /* VIEW_SET: the opening view is in place, so the right coarse coastline can be chosen */
-const CLIPS = [];   /* {els, lines(), full(), key()}: strokes swapped for their clipped stretch close in */
-const flatL = m => m.coordinates.map(r=>Float64Array.from(r.flat()));   /* already projected */
-const bordAll = lo => lo ? BORD.plLo || (BORD.plLo = flatL(bordersLo)) : BORD.pl || (BORD.pl = flatL(borders));
+const CLIPS = [];   /* {els, lines(), full(), key()}: strokes swapped for their clipped stretch close in; full gives path text, lines gives lines */
+const bordAll = lo => lo || !FULL ? bordersLo() : bordersFull();
 const BORD_OUT = {}, bordOut = lo => BORD_OUT[lo + NATURE_ON] || (BORD_OUT[lo + NATURE_ON] = natCut(bordAll(lo), NATURE_ON));   /* Version 557: only the stretches outside the outline */
-CLIPS.push({els: BORD.els, fine:()=>FINE.borders(NATURE_ON), key: ()=> (T.k < 2.2 ? 'lo' : 'full') + (NATURE_ON || ''),
-  full: ()=> { const lo = T.k < 2.2; return NATURE_ON ? bordOut(lo).map(a=>{ let d = 'M'; for(let i = 0; i < a.length; i += 2) d += (i ? 'L' : '') + a[i].toFixed(3) + ',' + a[i+1].toFixed(3); return d; }).join('') : BORD[lo ? 'lo' : 'full']; },
-  lines: ()=> NATURE_ON ? bordOut(false) : bordAll(false)});
+CLIPS.push({els: BORD.els, fine:()=>FINE.borders(NATURE_ON), key: ()=> (T.k < 2.2 || !FULL ? 'lo' : 'full') + (NATURE_ON || '') + (FULL ? '' : '*'),
+  full: ()=> NATURE_ON && FULL ? LN.path(bordOut(true)) : BORD.lo,   /* seen whole only below k 0.9, so always the simple line */
+  lines: ()=> NATURE_ON && FULL ? bordOut(false) : bordAll(false)});
 const gDisp = world.append('g').attr('data-layer','disputed');
-disputed.features.forEach(f=>gDisp.append('path').attr('class','dispfill').attr('d', gpP(f)).on('click', e=>{ e.stopPropagation(); showInfo('modern', f.properties.n); markSel(null); openSheet('infocard'); }).append('title').text(f.properties.n+' · '+f.properties.note));
+BASE.disputed.forEach(f=>gDisp.append('path').attr('class','dispfill').attr('d', LN.path(joined(listText(f.r), arcFew, true))).on('click', e=>{ e.stopPropagation(); showInfo('modern', f.n); markSel(null); openSheet('infocard'); }).append('title').text(f.n+' · '+f.note));
 const gEdges = world.append('g');
 const gRoutes = world.append('g');
 const gTop = world.append('g');
@@ -371,12 +253,6 @@ const NAT_B = [[-18.5,-3.5],[83.0,46.5]];   /* the whole ring, from Saint-Louis 
   let bl = null; CLIPS.push({els:[cb, cl], key:()=>'', full:()=>d, lines:()=> bl || (bl = projLines(CALIPH.polys.flat()))});
   CX.blines = () => bl || (bl = projLines(CALIPH.polys.flat()));   /* Version 176: the lines in map units, so labels can keep off them (part C, outlineGrid) */
   /* the user's expanded outline: their specification, not from the sources; two versions share one set of elements */
-  const dOf = o => o.polys.map(poly=>poly.map(rg=>ringD(rg)).join('')).join('');
-  /* each version's path is built the first time it is shown, not all of them at startup */
-  /* Version 123: V2's full path is built when first needed too (the opening view uses the coarse copies made by build.js) */
-  CX.d = {};
-  const lazyD = (k, f) => Object.defineProperty(CX.d, k, {configurable:true, enumerable:true, get(){ const v = f(); Object.defineProperty(CX.d, k, {value:v, enumerable:true}); return v; }});
-  lazyD('full', ()=>dOf(CALIPH.x)); lazyD('v2', ()=>dOf(CALIPH.v2)); lazyD('v3', ()=>dOf(CALIPH.x3)); lazyD('me', ()=>dOf(CALIPH.me)); lazyD('me2', ()=>dOf(CALIPH.me2)); lazyD('me8', ()=>dOf(CALIPH.me8)); lazyD('me9', ()=>dOf(CALIPH.me9)); lazyD('af', ()=>dOf(CALIPH.af)); lazyD('eu', ()=>dOf(CALIPH.eu)); lazyD('ca', ()=>dOf(CALIPH.ca)); lazyD('sah', ()=>dOf(CALIPH.sah)); lazyD('sas', ()=>dOf(CALIPH.sas)); lazyD('rom', ()=>dOf(CALIPH.rom)); lazyD('shj', ()=>dOf(CALIPH.shj)); lazyD('grm', ()=>dOf(CALIPH.grm)); lazyD('sup', ()=>dOf(CALIPH.sup)); lazyD('tib', ()=>dOf(CALIPH.tib)); lazyD('arb', ()=>dOf(CALIPH.arb));
   CX.clip = sdefs.append('clipPath').attr('id','caliphxclip').append('path').attr('d', '');
   const gx = layerG(gEdges, 'caliphx');
   const openx = e=>{ e.stopPropagation(); select('caliphx'); };
@@ -384,27 +260,26 @@ const NAT_B = [[-18.5,-3.5],[83.0,46.5]];   /* the whole ring, from Saint-Louis 
   CX.band.append('title').text('The core caliphate (the author’s specification, not from the sources)');
   CX.line = gx.append('g').attr('clip-path','url(#landclip)').append('path').attr('class','caliphx-line').attr('d', '');
   gEdges.node().insertBefore(gx.node(), g.node());
-  const xl = {}, src = {full:CALIPH.x, v2:CALIPH.v2};
-  src.v3 = CALIPH.x3; src.me = CALIPH.me; src.me2 = CALIPH.me2; src.me8 = CALIPH.me8; src.me9 = CALIPH.me9; src.af = CALIPH.af; src.eu = CALIPH.eu; src.ca = CALIPH.ca; src.sah = CALIPH.sah; src.sas = CALIPH.sas; src.rom = CALIPH.rom; src.shj = CALIPH.shj; src.grm = CALIPH.grm; src.sup = CALIPH.sup; src.tib = CALIPH.tib; src.arb = CALIPH.arb;
-  /* Version 119: while zoomed out the outline is drawn from a coarser copy, as the coastline is (same steps and tolerances, under a pixel
-     on screen); the outline has grown to about 46,000 points, and painting all of them at the whole-region view was most of a redraw */
-  CX.lodC = {};
-  if(PRE_CX && CALIPH[PRE_CX.k] && PRE_CX.n === CALIPH[PRE_CX.k].polys.flat().reduce((t, r)=>t + r.length, 0)) CX.lodC[PRE_CX.k] = PRE_CX.lod.slice();   /* drawn until the full path is needed */
-  /* a coarse copy is made in a quiet moment, not while the page opens or a version is switched: until it is ready the full outline is drawn,
-     and the next redraw picks the copy up */
-  CX.lod = (key, lv) => { if(lv >= 3) return CX.d[key]; const c = CX.lodC[key] || (CX.lodC[key] = []);
-    if(c[lv]) return c[lv];
-    const pc = PRE_CXS[key]; if(lv < 2 && pc && src[key] && pc.n === src[key].polys.flat().reduce((t, r)=>t + r.length, 0)) return (c[lv] = pc.unpack(pc.packed[lv]));   /* Version 508: made by build.js */
-    if(!c['q'+lv]){ c['q'+lv] = 1; whenIdle(()=>{ c[lv] = simplifyD(CX.d[key], LAND_EPS[lv]); }); }
-    return (c.full = CX.d[key]); };
-  /* Version 562: the copies of an outline for the line, the band and the fills (seenD), kept per level */
-  const seenC = {}; CX.seen = (w, key, lv) => { const d = CX.lod(key, lv), o = seenC[w + key + lv]; if(lv >= 3 || d === CX.lodC[key].full) return d; if(o && o[0] === d) return o[1]; const px = 1/LV_K[lv], r = w === 'band' ? seenD(simplifyD(d, 0.9*px), px, 4, 0) : w === 'line' ? seenD(d, px, 2, 3) : seenD(d, px, 2, 0); seenC[w + key + lv] = [d, r]; return r; };
-  CX.lk2 = () => { const k = XK(), lv = cxLv(); return k + '|' + lv + (lv >= 3 || (CX.lodC[k] && CX.lodC[k][lv]) ? '' : '*'); };   /* '*': the coarse copy is not ready yet */
-  CLIPS.push({els:[CX.band], min:4, fine:()=>FINE.edge(XK()), key:()=>CX.lk2() + '|' + (T.k >= 0.9 ? kStep() : ''), full:()=>CX.seen('band', XK(), cxLv()), lines:()=> xl[XK()] || (xl[XK()] = projLines(src[XK()].polys.flat()))});
-  CLIPS.push({els:[CX.line], fine:()=>FINE.edge(XK()), key:CX.lk2, full:()=>CX.seen('line', XK(), cxLv()), lines:()=> xl[XK()] || (xl[XK()] = projLines(src[XK()].polys.flat()))});
-  CX.lines = () => xl[XK()] || (xl[XK()] = projLines(src[XK()].polys.flat()));
-  CX.linesOf = k => xl[k] || (xl[k] = projLines(src[k].polys.flat()));
+  /* Version 568: the lines of a version (V1 to V5), closed, in map units, unpacked when first needed; a ring that several versions share is unpacked once */
+  const xl = {}, pool = []; let at = null;
+  CX.linesOf = k => xl[k] || (xl[k] = (()=>{ if(!FULL || !ROWS['ring.' + k]) return []; const [s, a, e] = ROWS.ring; if(!at) at = LN.starts(s, a, e); let n = 0; return listRow('ring.' + k)[0].map(d => { n += d; return pool[n] || (pool[n] = LN.mk(LN.degrees(s, at[n], e, 1000), true)); }); })());
+  /* Version 119: while zoomed out the outline is drawn from a coarser copy, as the coastline is (same steps and tolerances, under a pixel on screen). Versions 123 and 508: the copies come ready-made
+     with the page; the third one of V2 to V5 is made here when first needed, or in a quiet moment before (src/start.js) */
+  const LOD_EPS = 0.3, lodC = {}, has = (k, lv) => lv === 3 ? FULL : !!ROWS[k + lv] || lv === 2 && FULL;
+  CX.lvNow = () => { const k = XK(), w = wantLv(); return [w, 2, 1, 0].find(lv => has(k, lv)) ?? -1; };   /* the copy to draw: the one the zoom wants, or the best that has arrived */
+  CX.lod = (k, lv) => lodC[k + lv] || (lodC[k + lv] = ROWS[k + lv] ? LN.coarse(...ROWS[k + lv]) : LN.round(LN.thin(LN.round(CX.linesOf(k), 100), LOD_EPS), 100));
+  /* Version 562: the copies of an outline for the line, the band and the fills (LN.seen), as path text, kept per level */
+  const seenC = {}; CX.seen = (w, k, lv) => { if(lv < 0) return ''; const id = w + k + lv; if(seenC[id] !== undefined) return seenC[id]; const L = CX.lod(k, lv), px = 1/LV_K[lv];
+    return seenC[id] = LN.path(w === 'band' ? LN.seen(LN.round(LN.thin(L, 0.9*px), 100), px, 4, 0) : w === 'line' ? LN.seen(L, px, 2, 3) : LN.seen(L, px, 2, 0)); };
+  CX.lk2 = () => XK() + '|' + CX.lvNow();
+  CX.lines = () => { if(FULL) return CX.linesOf(XK()); const lv = CX.lvNow(); return lv < 0 ? [] : CX.lod(XK(), lv); };
+  const textNow = w => CX.seen(w, XK(), CX.lvNow());
+  CLIPS.push({els:[CX.band], min:4, fine:()=>FINE.edge(XK()), key:()=>CX.lk2() + (FULL ? '|' : '*|') + (T.k >= 0.9 ? kStep() : ''), full:()=>textNow('band'), lines:CX.lines});
+  CLIPS.push({els:[CX.line], fine:()=>FINE.edge(XK()), key:()=>CX.lk2() + (FULL ? '' : '*'), full:()=>textNow('line'), lines:CX.lines});
   CX.linesReady = () => xl[XK()] || null;   /* null until made (in a quiet moment, not while the page opens) */
+  /* the outline's clip, wash and the fade outside it follow the version and its level of detail */
+  CX.fills = () => { const key = CX.lk2(); if(key === CX.lk) return; CX.lk = key; const lv = CX.lvNow(), els = [CX.clip, CX.wash, CX.dim].map(s => s.node());
+    if(lv === 3) els.forEach(el => putLines(el, () => CX.linesOf(XK()))); else { const d = CX.seen('fill', XK(), lv); els.forEach(el => putText(el, el === CX.dim.node() ? CX.DIM_SHEET + d : d)); } };
   /* a faint wash over the land inside your outline, under every other colour */
   const gw = layerG(gFill, 'caliphx'); gFill.node().insertBefore(gw.node(), gFill.node().firstChild);
   CX.wash = gw.append('path').attr('class','caliphx-wash').attr('d', '');
