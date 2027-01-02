@@ -3013,3 +3013,11 @@ Still waiting for a yes or no: Greater Iran for V1 (offered as a preview).
 - Cut into the coast network from the Version 562 state, not from 563. All lines close. Changed coast/16.js, 40.js.
 - "Nature restored": missing land cover and heights of the new western land fetched (3_nature_data.py); old classes unchanged.
 - Opening frame south to 9.8 S.
+
+## Version 565 (2027-01-02): a real southern border for V1, as a surveyor would draw it, holding the whole Nile and reaching the coast
+- Nawaz: "Forget that border... Draw it in a manner how a professional would draw it. A real border, which includes the entire Nile end to end", and then: "It should go all the way to the coast aswell". The stretched shapes of Versions 563 and 564 are gone; the base is V1 of Version 562.
+- The line, from the north-west: Sudan and South Sudan's own borders (already the Congo-Nile Divide against the CAR and DR Congo), Uganda's, then the divide through DR Congo west of Lakes Albert and Edward to the Virungas, the borders of Rwanda and Burundi (Lake Kivu, Ruzizi, Lake Tanganyika, Malagarasi), the southern rim of the Lake Victoria basin in Tanzania, and the Kenya-Tanzania border to the Indian Ocean.
+- The watershed: tools/v565_v1_nile_watershed. Copernicus GLO-90 at 6 arc-seconds, 26-38 E 6 S-6 N; flow directions with pyflwdir; closed lakes of the Rift (Turkana, Natron, Eyasi, Manyara and others) end their own water. Upper Nile at 6 N 486,500 km2. Check: it lies on V1's existing border with DR Congo all along. Smoothed to about 2 km; tongues under 10 km left out (773 km2 of basin before the last touch); towns on the ridge whole (Kahama, Katoro, Kagongwa, Didia, Beni, Oicha, Kirumba, Kanyabayonga ...; list in towns.json, from Overture).
+- The Lotikipi plain question (Nile or Turkana) fell away when Kenya came in whole.
+- V1 12,342,391 (V562) -> 13,360,249 km2: Uganda, Rwanda, Burundi, Kenya whole, Tanzania 13%, DR Congo 0.8%; nothing of Chad or the CAR. Nile outside 0 km. V2 to V5 the same.
+- Cut into the coast network from the Version 562 state. All lines close. Nature pictures remade. Opening frame south to 5.2 S.
