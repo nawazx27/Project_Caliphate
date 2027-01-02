@@ -2995,3 +2995,11 @@ Still waiting for a yes or no: Greater Iran for V1 (offered as a preview).
 - Nature restored: mask, classes and pictures remade for the new shore (55 close-in pictures).
 - Left: inland borders are still Natural Earth (OpenStreetMap's could be taken: offered); the coasts no outline reaches are still simple; Rann of Kutch and Indus delta keep the old shore; Tuvalu and Sint Maarten were never in the base map; the dotted Nile-delta limit by Lake Manzala follows the old lake shore.
 - check.js errors []; looked at on desktop, phone, WebKit and in the atlas viewer, with and without the coast files, nature on and off.
+
+## Version 563 (2027-01-02): V1's southern border enlarged in its own shape until the whole Nile is in (Nawaz, with a red loop drawn on V1: "Expand this exact border shape until it includes all of Nile")
+- The border from the foot of the straight Sudan-Chad line (23.982 E 15.74 N) to the sea is scaled as one piece about that foot, 1.7 times as wide and 1.849 times as tall: the least that holds the whole drawn Nile (source: the Ruvyironza in Burundi). Scaling from the foot (not from 22 N as in Version 559) leaves the straight line on 24 E exactly as it was and lets the Darfur bulge grow too, as his red loop shows; his loop was put on real coordinates and compared: this fits it best of the trials that keep the shape.
+- Taken whole because the line cut them: Zanzibar's Unguja and Pemba, Rwanda, the town of Bukavu. Seychelles not in.
+- V1 12,342,391 -> 14,311,359 km2. Kenya, Uganda, Rwanda whole; Burundi 67% (Bujumbura out, 14 km west of the line), Tanzania 44%, the CAR 34%, DR Congo 17%, Chad 6%. Nile outside 0 km. V2 to V5 unchanged (1 km2 of rounding). V1 now holds Lake Albert too, so every outline does.
+- The new line is cut into the Version 562 coast network (tools/v562_coast/ORDER.md, last section; tools/v563_v1_nile). All lines close. Changed: coast/16.js, coast/40.js, src/coast_index.json, geo2.json, landlo.json.
+- "Nature restored": the DR Congo and CAR land, in no version before, classed by the same rules (data fetched in Version 559); old classes unchanged. Pictures a/1_1, b/3_4, 3_5, 4_5. Masinga reservoir left out of V1 too.
+- V1's opening frame goes south to 7 S. Texts of V1, the four rivers and Lake Albert rewritten.

@@ -31,4 +31,6 @@ for l in json.load(open(R+'/src/water.json'))['lakes']:
         if not b&28 or b&3: continue
         if DAM.search(l['n'] or '') or any(a.distance(Point(q))<.12 for q in X) or g.intersection(full).area>.5*g.area: off[(round(a.x,4),round(a.y,4))]=b&28; gone.append((km,l['n']))
         else: keep.append((km,l['n']))
+for q,b in list(off.items()):   # Version 563: a dam lake left out of V2 that V1's larger African piece now holds is left out of V1 too
+    if b&2 and not b&1 and at(*q)&1 and q[1]<5: off[q]=b|1; print('now out of V1 too',q)
 out['off']=[[x,y,b] for (x,y),b in off.items()]; json.dump(out,open(R+'/src/nature.json','w'),separators=(',',':')); print('LEFT OUT',len(gone),sorted(gone,key=lambda q:-q[0])); print('KEPT',len(keep),sorted(keep,key=lambda q:-q[0])); print('lakes',len(out['lakes']),'marsh',len(out['marsh']),'off',len(off),round(os.path.getsize(R+'/src/nature.json')/1024),'KB')

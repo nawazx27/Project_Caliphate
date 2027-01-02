@@ -8,3 +8,6 @@ Work in an empty folder; copy the Version 561 files there as geo2_v561.json, lan
 6. Checks: chk.py (countries' areas), odiff.py and side.py (no land may change sides in an outline), leak.py, dang.py.
 7. In the project: copy coast/*.js, tools/v386_areas_ellipsoid.py, tools/v553_nature_data/eco.py (new mask), the three v553_nature steps, node build.js.
 seap.py (old patches of V1 over closed gulfs) is no longer used.
+
+## Changing an outline afterwards (as Version 563 did for V1)
+Work in a COPY of the folder. Write the new outline into cal563.json (cal561.json with that outline replaced; V1's is kept in tools/v563_v1_nile/shj563.json), point lab.py, part.py and base6.py at it, run part.py, take from part.pkl only the countries the new line touches, then lw2.py, lw3.py, lab.py, close.py, bal.py (all 0), base6.py, cells_js.py, basemap.js from the OLD geo2, the outlines into src/caliph.json, coast/*.js and coast_index.json. About four minutes in all.
