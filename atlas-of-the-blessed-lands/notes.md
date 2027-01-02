@@ -3003,3 +3003,13 @@ Still waiting for a yes or no: Greater Iran for V1 (offered as a preview).
 - The new line is cut into the Version 562 coast network (tools/v562_coast/ORDER.md, last section; tools/v563_v1_nile). All lines close. Changed: coast/16.js, coast/40.js, src/coast_index.json, geo2.json, landlo.json.
 - "Nature restored": the DR Congo and CAR land, in no version before, classed by the same rules (data fetched in Version 559); old classes unchanged. Pictures a/1_1, b/3_4, 3_5, 4_5. Masinga reservoir left out of V1 too.
 - V1's opening frame goes south to 7 S. Texts of V1, the four rivers and Lake Albert rewritten.
+
+## Version 564 (2027-01-02): V1's southern border GROWN from the end of the straight Sudan-Chad line, every curve kept, until the whole Nile is in
+- Nawaz after Version 563: "I told you this exact border shape with exact curves and everything", and then: "From expanding the border, I meant expand the exact shape of the border where the straight line of Sudan ends... from there".
+- Version 563 (one stretch of 1.7 x 1.85) let the sea cut off half the border: the bump, the corner and the step at the coast were gone. Replaced. A trial that only moved the whole line (2.3 W, 7.95 S) was dropped before release: it did not start at the end of the straight line.
+- Now (tools/v564_v1_nile_grown/1_shape.py): the point 23.982 E 15.74 N stays fixed. Going south the curves of the Darfur side grow (1.73 times, both ways at the top); from about 4.9 N the growth fades out (all gone at 3.3 N), so the whole southern side keeps nearly its own size, 2.3 W and 7.65 to 7.95 S of where it was (the step at the coast exactly, the bump by Lake Turkana a few km taller). The change over is smooth and one to one, so the line cannot cross itself. 7.95 S is what holds the Nile's source in Burundi and all of Lake Victoria with Mwanza.
+- The line falls where it falls (it runs by Kwale and Iriba), because he asked for the exact curves.
+- V1 12,342,391 (V562) -> 14,311,359 (V563) -> 14,359,631 km2. Uganda, Rwanda whole; Kenya 99%, Burundi 96% (Bujumbura, Gitega in), CAR 35%, DR Congo 27% (Kisangani in), Tanzania 24% (Dar es Salaam, Zanzibar, Mafia in; Dodoma out), Chad 6%. V2 to V5 the same.
+- Cut into the coast network from the Version 562 state, not from 563. All lines close. Changed coast/16.js, 40.js.
+- "Nature restored": missing land cover and heights of the new western land fetched (3_nature_data.py); old classes unchanged.
+- Opening frame south to 9.8 S.
