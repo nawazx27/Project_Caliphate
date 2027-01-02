@@ -3027,3 +3027,8 @@ Still waiting for a yes or no: Greater Iran for V1 (offered as a preview).
 - Now the west side stays as in 565; the south is one nearly level line: middle of Lake Tanganyika at 5.22 S, up the Malagarasi, then the high ground between the rivers (cheapest path over Copernicus heights where each river costs its size; no river over 1,500 km2 crossed east of 31.1 E) just south of Tabora, Singida and Kondoa, to the ocean at 6.1 S opposite Zanzibar. Tools 7 to 10 in tools/v565_v1_nile_watershed.
 - Whole: Tabora, Urambo, Kaliua, Uvinza, Kondoa, Handeni; Unguja and Pemba. Out: Dodoma, Dar es Salaam, Kibaya (3 km).
 - V1 13,600,675 km2: Uganda, Rwanda, Burundi, Kenya whole, Tanzania 38%, DR Congo 0.8%. Nile outside 0 km. V2 to V5 the same. All lines close. Nature remade. Opening frame south to 6.8 S.
+
+## Version 567 (2027-01-02): V1's border back to Version 562, before the whole Nile was added (Nawaz ticked the left half of the before-and-after picture, "V1 before the Nile was added": "Revert back to this")
+- Every file of the map (src, coast, nature, geo2.json, landlo.json) taken back from Version 562 (commit 931079c); the built page is the same byte for byte. Only V1 had changed in Versions 563 to 566, so nothing else went back.
+- V1 is again 12,342,391 km2: South Sudan, Ethiopia and Somalia are its southern edge; Uganda, Kenya, Rwanda, Burundi, Tanzania and the strip of DR Congo are out, and so is the Nile above South Sudan. V2 to V5 still hold the whole Nile.
+- The Version 566 border is kept, unused, in tools/v565_v1_nile_watershed/shj566.json (built by the steps in tools/v562_coast/ORDER.md); commit 555c682 has the whole of it.
