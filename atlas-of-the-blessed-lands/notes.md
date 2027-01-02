@@ -3021,3 +3021,9 @@ Still waiting for a yes or no: Greater Iran for V1 (offered as a preview).
 - The Lotikipi plain question (Nile or Turkana) fell away when Kenya came in whole.
 - V1 12,342,391 (V562) -> 13,360,249 km2: Uganda, Rwanda, Burundi, Kenya whole, Tanzania 13%, DR Congo 0.8%; nothing of Chad or the CAR. Nile outside 0 km. V2 to V5 the same.
 - Cut into the coast network from the Version 562 state. All lines close. Nature pictures remade. Opening frame south to 5.2 S.
+
+## Version 566 (2027-01-02): V1's south made whole and level (Nawaz on Version 565, before it reached the artifact: "The shape looks awkward make sure it look whole and complete")
+- Version 565 left a ragged foot: Burundi as a tail, a dip by Kahama, a notch at the Serengeti, a point at Kenya. Three ways were compared side by side (as it was, all of Tanzania, Tanzania's northern regions); all of Tanzania made a long tail far past the Nile.
+- Now the west side stays as in 565; the south is one nearly level line: middle of Lake Tanganyika at 5.22 S, up the Malagarasi, then the high ground between the rivers (cheapest path over Copernicus heights where each river costs its size; no river over 1,500 km2 crossed east of 31.1 E) just south of Tabora, Singida and Kondoa, to the ocean at 6.1 S opposite Zanzibar. Tools 7 to 10 in tools/v565_v1_nile_watershed.
+- Whole: Tabora, Urambo, Kaliua, Uvinza, Kondoa, Handeni; Unguja and Pemba. Out: Dodoma, Dar es Salaam, Kibaya (3 km).
+- V1 13,600,675 km2: Uganda, Rwanda, Burundi, Kenya whole, Tanzania 38%, DR Congo 0.8%. Nile outside 0 km. V2 to V5 the same. All lines close. Nature remade. Opening frame south to 6.8 S.
